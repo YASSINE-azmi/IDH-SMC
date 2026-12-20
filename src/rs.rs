@@ -120,7 +120,9 @@ fn chien(lambda: &[u16], n: usize) -> Vec<usize> {
 /// Evaluates a polynomial stored lowest degree first.
 fn eval_low_first(poly: &[u16], x: u16) -> u16 {
     let t = tables();
-    poly.iter().rev().fold(0u16, |acc, &c| mul_with(t, acc, x) ^ c)
+    poly.iter()
+        .rev()
+        .fold(0u16, |acc, &c| mul_with(t, acc, x) ^ c)
 }
 
 /// Corrects `codeword` in place and returns the number of symbols changed.
