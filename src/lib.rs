@@ -39,6 +39,7 @@
     clippy::doc_markdown
 )]
 
+mod arith;
 mod color;
 mod error;
 mod gf;
