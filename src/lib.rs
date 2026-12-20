@@ -69,6 +69,25 @@ pub mod __private {
             ScanOrder::from_id(scan).ok_or(crate::Error::InvalidInput("unknown scan order"))?;
         crate::image::compress_with(img, scan, rct)
     }
+
+    /// Reed–Solomon parity for `data` (see the crate's `rs` module).
+    #[must_use]
+    pub fn rs_encode(data: &[u16], parity: usize) -> Vec<u16> {
+        crate::rs::rs_encode(data, parity)
+    }
+
+    /// Reed–Solomon errors-and-erasures decoding in place.
+    ///
+    /// # Errors
+    ///
+    /// As the crate's `rs::rs_decode`.
+    pub fn rs_decode(
+        codeword: &mut [u16],
+        parity: usize,
+        erasures: &[usize],
+    ) -> crate::Result<usize> {
+        crate::rs::rs_decode(codeword, parity, erasures)
+    }
 }
 
 /// The highest matrix version.

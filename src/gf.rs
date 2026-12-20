@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 pub(crate) const POLY: u32 = 0x1100B;
 
 /// Order of the multiplicative group: 2^16 − 1.
-const ORDER: usize = 65_535;
+pub(crate) const ORDER: usize = 65_535;
 
 /// Log and antilog tables, about 390 KB together, kept on the heap.
 pub(crate) struct Tables {
@@ -45,9 +45,19 @@ pub(crate) fn build_tables() -> Box<Tables> {
     Box::new(Tables { exp, log })
 }
 
-fn tables() -> &'static Tables {
+/// The shared tables (built on first use).
+pub(crate) fn tables() -> &'static Tables {
     static TABLES: OnceLock<Box<Tables>> = OnceLock::new();
     TABLES.get_or_init(build_tables)
+}
+
+/// Multiplies with tables already in hand (hot loops look them up once).
+#[inline]
+pub(crate) fn mul_with(t: &Tables, a: u16, b: u16) -> u16 {
+    if a == 0 || b == 0 {
+        return 0;
+    }
+    t.exp[usize::from(t.log[usize::from(a)]) + usize::from(t.log[usize::from(b)])]
 }
 
 /// Multiplies two field elements.

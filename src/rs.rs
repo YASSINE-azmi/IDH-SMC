@@ -11,7 +11,7 @@
 // Consumed by the matrix codec (G04).
 #![cfg_attr(not(test), allow(dead_code))]
 
-use crate::gf::{div, exp, inv, mul};
+use crate::gf::{ORDER, div, exp, inv, mul, mul_with, tables};
 use crate::{Error, Result};
 
 /// Maximum codeword length: the multiplicative group order of GF(2^16).
@@ -60,18 +60,67 @@ pub(crate) fn rs_encode(data: &[u16], parity: usize) -> Vec<u16> {
 }
 
 /// Syndromes `S_j = c(α^j)` for `j < parity`.
+///
+/// Computed term by term in the log domain: symbol `c` at degree `e` adds
+/// `c·α^(j·e)` to every `S_j`, one table lookup each, with no dependency between
+/// consecutive steps.
 fn syndromes(codeword: &[u16], parity: usize) -> Vec<u16> {
-    (0..parity)
-        .map(|j| {
-            let a = exp(j as u32);
-            codeword.iter().fold(0u16, |acc, &c| mul(acc, a) ^ c)
-        })
-        .collect()
+    let t = tables();
+    let n = codeword.len();
+    let mut synd = vec![0u16; parity];
+    for (i, &c) in codeword.iter().enumerate() {
+        if c == 0 {
+            continue;
+        }
+        let step = (n - 1 - i) % ORDER;
+        let mut idx = usize::from(t.log[usize::from(c)]);
+        for s in synd.iter_mut() {
+            *s ^= t.exp[idx];
+            idx += step;
+            if idx >= ORDER {
+                idx -= ORDER;
+            }
+        }
+    }
+    synd
+}
+
+/// Positions `pos` (0 ≤ pos < n) whose X⁻¹ = α^−(n−1−pos) is a root of `lambda`
+/// (lowest degree first), by Chien search with one running log index per term.
+fn chien(lambda: &[u16], n: usize) -> Vec<usize> {
+    let t = tables();
+    // Terms Λ_i x^i with Λ_i ≠ 0 (i ≥ 1): log index and per-step decrement i.
+    let mut terms: Vec<(usize, usize)> = lambda
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter(|&(_, &c)| c != 0)
+        .map(|(i, &c)| (usize::from(t.log[usize::from(c)]), i % ORDER))
+        .collect();
+    let mut roots = Vec::new();
+    // e = n − 1 − pos runs 0, 1, 2, …; at e the term is Λ_i α^(−i·e).
+    for e in 0..n {
+        let mut sum = lambda[0];
+        for (idx, dec) in terms.iter_mut() {
+            sum ^= t.exp[*idx];
+            *idx = if *idx >= *dec {
+                *idx - *dec
+            } else {
+                *idx + ORDER - *dec
+            };
+        }
+        if sum == 0 {
+            roots.push(n - 1 - e);
+        }
+    }
+    roots.sort_unstable();
+    roots
 }
 
 /// Evaluates a polynomial stored lowest degree first.
 fn eval_low_first(poly: &[u16], x: u16) -> u16 {
-    poly.iter().rev().fold(0u16, |acc, &c| mul(acc, x) ^ c)
+    let t = tables();
+    poly.iter().rev().fold(0u16, |acc, &c| mul_with(t, acc, x) ^ c)
 }
 
 /// Corrects `codeword` in place and returns the number of symbols changed.
@@ -123,6 +172,7 @@ pub(crate) fn rs_decode(codeword: &mut [u16], parity: usize, erasures: &[usize])
     }
 
     // Berlekamp–Massey (Blahut's errors-and-erasures form), seeded with Γ.
+    let gft = tables();
     let mut lambda = gamma.clone();
     let mut b = gamma;
     let mut l = rho;
@@ -131,7 +181,7 @@ pub(crate) fn rs_decode(codeword: &mut [u16], parity: usize, erasures: &[usize])
             .iter()
             .enumerate()
             .filter(|&(i, _)| i < r)
-            .fold(0u16, |acc, (i, &c)| acc ^ mul(c, synd[r - 1 - i]));
+            .fold(0u16, |acc, (i, &c)| acc ^ mul_with(gft, c, synd[r - 1 - i]));
         // x·B
         b.insert(0, 0);
         if delta != 0 {
@@ -140,7 +190,7 @@ pub(crate) fn rs_decode(codeword: &mut [u16], parity: usize, erasures: &[usize])
                 t.resize(b.len(), 0);
             }
             for (ti, &bi) in t.iter_mut().zip(&b) {
-                *ti ^= mul(delta, bi);
+                *ti ^= mul_with(gft, delta, bi);
             }
             if 2 * l < r + rho {
                 let d_inv = inv(delta);
@@ -163,9 +213,7 @@ pub(crate) fn rs_decode(codeword: &mut [u16], parity: usize, erasures: &[usize])
     }
 
     // Chien search: positions whose X^{-1} is a root of Λ.
-    let positions: Vec<usize> = (0..n)
-        .filter(|&pos| eval_low_first(&lambda, inv(locator(pos))) == 0)
-        .collect();
+    let positions = chien(&lambda, n);
     if positions.len() != degree {
         return Err(Error::TooDamaged {
             errors: degree,
@@ -178,7 +226,7 @@ pub(crate) fn rs_decode(codeword: &mut [u16], parity: usize, erasures: &[usize])
     for (i, &li) in lambda.iter().enumerate() {
         for (j, &sj) in synd.iter().enumerate() {
             if i + j < parity {
-                omega[i + j] ^= mul(li, sj);
+                omega[i + j] ^= mul_with(gft, li, sj);
             }
         }
     }
