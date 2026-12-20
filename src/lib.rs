@@ -41,8 +41,10 @@
 
 mod arith;
 mod color;
+mod crc;
 mod error;
 mod gf;
+pub mod image;
 pub mod scan;
 mod wavelet;
 

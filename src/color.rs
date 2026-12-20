@@ -12,8 +12,9 @@ pub(crate) fn rct_forward(r: i32, g: i32, b: i32) -> (i32, i32, i32) {
 
 /// (Y, Cb, Cr) → RGB: G = Y − ⌊(Cb + Cr) / 4⌋, R = Cr + G, B = Cb + G.
 pub(crate) fn rct_inverse(y: i32, cb: i32, cr: i32) -> (i32, i32, i32) {
-    let g = y - ((cb + cr) >> 2);
-    (cr + g, g, cb + g)
+    // Wrapping keeps corrupt input from panicking; callers range-check the result.
+    let g = y.wrapping_sub(cb.wrapping_add(cr) >> 2);
+    (cr.wrapping_add(g), g, cb.wrapping_add(g))
 }
 
 #[cfg(test)]

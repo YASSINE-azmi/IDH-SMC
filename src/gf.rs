@@ -112,7 +112,7 @@ mod tests {
     use proptest::prelude::*;
 
     /// Shift-and-XOR multiplication, independent of the tables.
-    fn mul_slow(mut a: u16, mut b: u16) -> u16 {
+    fn mul_slow(a: u16, mut b: u16) -> u16 {
         let mut p: u32 = 0;
         let mut a32 = u32::from(a);
         while b != 0 {
@@ -125,8 +125,7 @@ mod tests {
                 a32 ^= POLY;
             }
         }
-        a = p as u16;
-        a
+        p as u16
     }
 
     #[test]

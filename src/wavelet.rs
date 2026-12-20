@@ -3,7 +3,8 @@
 //! Every step uses integer arithmetic with floor division (arithmetic shifts),
 //! so the inverse reproduces the input bit for bit on every platform. Any length
 //! ≥ 1 is supported, with whole-sample symmetric extension at both ends, as in
-//! JPEG 2000.
+//! JPEG 2000. Additions wrap on overflow, so corrupt input can't panic; valid
+//! 8-bit data never comes close to wrapping.
 // Consumed by the image codec (G02).
 #![cfg_attr(not(test), allow(dead_code))]
 
@@ -25,12 +26,12 @@ pub(crate) fn forward_1d(x: &mut [i32], tmp: &mut Vec<i32>) {
         } else {
             x[2 * i]
         };
-        d[i] = x[2 * i + 1] - ((x[2 * i] + right) >> 1);
+        d[i] = x[2 * i + 1].wrapping_sub(x[2 * i].wrapping_add(right) >> 1);
     }
     // Update (equation 7): even samples plus a quarter of the neighboring details.
     for i in 0..nl {
         let (dl, dr) = neighbors(d, i);
-        s[i] = x[2 * i] + ((dl + dr + 2) >> 2);
+        s[i] = x[2 * i].wrapping_add(dl.wrapping_add(dr).wrapping_add(2) >> 2);
     }
     x.copy_from_slice(tmp);
 }
@@ -56,7 +57,7 @@ pub(crate) fn inverse_1d(x: &mut [i32], tmp: &mut Vec<i32>) {
     // Undo the update (equation 8), then the predict (equation 9).
     for i in 0..nl {
         let (dl, dr) = neighbors(d, i);
-        tmp[2 * i] = s[i] - ((dl + dr + 2) >> 2);
+        tmp[2 * i] = s[i].wrapping_sub(dl.wrapping_add(dr).wrapping_add(2) >> 2);
     }
     for i in 0..nh {
         let right = if 2 * i + 2 < n {
@@ -64,7 +65,7 @@ pub(crate) fn inverse_1d(x: &mut [i32], tmp: &mut Vec<i32>) {
         } else {
             tmp[2 * i]
         };
-        tmp[2 * i + 1] = d[i] + ((tmp[2 * i] + right) >> 1);
+        tmp[2 * i + 1] = d[i].wrapping_add(tmp[2 * i].wrapping_add(right) >> 1);
     }
     x.copy_from_slice(tmp);
 }
@@ -179,6 +180,28 @@ mod tests {
         let mut t = Vec::new();
         forward_1d(&mut x, &mut t);
         assert_eq!(x, vec![42]);
+    }
+
+    #[test]
+    fn six_levels_over_the_full_chroma_range() {
+        // Extremes of the color transform's chroma range at the maximum level count.
+        for (w, h) in [(300, 300), (520, 9)] {
+            let v: Vec<i32> = (0..w * h)
+                .map(|i| match i % 5 {
+                    0 => -255,
+                    1 => 255,
+                    2 => 0,
+                    3 => (i % 511) as i32 - 255,
+                    _ => 255 - (i % 256) as i32,
+                })
+                .collect();
+            let levels = max_levels(w, h);
+            assert_eq!(levels, 6);
+            let mut p = v.clone();
+            forward_2d(&mut p, w, h, levels);
+            inverse_2d(&mut p, w, h, levels);
+            assert_eq!(p, v, "{w}x{h}");
+        }
     }
 
     #[test]
