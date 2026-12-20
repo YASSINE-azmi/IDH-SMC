@@ -41,6 +41,7 @@
 
 mod error;
 mod gf;
+pub mod scan;
 
 pub use error::{Error, Result};
 
