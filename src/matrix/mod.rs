@@ -8,7 +8,11 @@
 #![cfg_attr(not(test), allow(dead_code))]
 
 pub(crate) mod fiducial;
+pub(crate) mod format_info;
 pub(crate) mod layout;
+pub(crate) mod mask;
+
+pub use format_info::EccLevel;
 
 use crate::{Error, Result, VERSION_MAX};
 

@@ -38,7 +38,32 @@ All modules not reserved by §2–§5 carry data, in this order:
 
 Data bit *j* goes to the *j*-th module of this order; the codeword's 16-bit symbols fill the order symbol by symbol (§8), so each symbol in a complete block occupies exactly that block.
 
-## 7. Masking
+## 7. Format word and masking
+
+**Format word.** Five data bits: the error-correction level in bits 4–3 (`0` Low, 10 % parity; `1` Medium, 25 %; `2` Quartile, 40 %; `3` High, 60 %) and the mask number 0–7 in bits 2–0. The 15-bit word is the data bits shifted left by 10, plus the remainder of that value divided by the BCH generator x¹⁰ + x⁸ + x⁵ + x⁴ + x² + x + 1 (`0x537`) over GF(2), all XORed with `0x5412`. Bit *k* of the word (0 = least significant) goes to position *k* of each copy in §5, 1 = dark. Valid words are at least 7 bits apart; a decoder takes the valid word nearest to each copy if it is at most 3 bits away. If both copies decode to different values, the code is rejected; if only one decodes, it is used.
+
+**Masks.** For a data module in row *i* = y and column *j* = x, mask *m* flips the module when its condition holds (the paper's equations 25–32):
+
+| *m* | Condition |
+|---|---|
+| 0 | (*i* + *j*) mod 2 = 0 |
+| 1 | *i* mod 2 = 0 |
+| 2 | *j* mod 3 = 0 |
+| 3 | (*i* + *j*) mod 3 = 0 |
+| 4 | (⌊*i*/2⌋ + ⌊*j*/3⌋) mod 2 = 0 |
+| 5 | (*i*·*j*) mod 2 + (*i*·*j*) mod 3 = 0 |
+| 6 | ((*i*·*j*) mod 2 + (*i*·*j*) mod 3) mod 2 = 0 |
+| 7 | ((*i* + *j*) mod 2 + (*i*·*j*) mod 3) mod 2 = 0 |
+
+Masks apply to data modules only. The encoder tries all eight on the complete matrix (function patterns and format bits included) and keeps the one with the lowest penalty N1 + N2 + N3 + N4, the lowest mask number on a tie:
+
+- N1: each horizontal or vertical run of *r* ≥ 5 modules of one color adds 3 + (*r* − 5);
+- N2: each 2×2 block of one color adds 3 (overlapping blocks count separately);
+- N3: each 6*f*×6*f* window whose four edges are entirely dark — the shape a detector looks for — adds 40, not counting the 3 real markers (the count minus 3, at least 0);
+- N4: 10 × |*p* − 50|, where *p* = ⌊100 × dark modules / all modules⌋.
+
+The choice only affects robustness: a decoder reads the mask from the format word.
+
 
 ## 8. Header and payload
 
