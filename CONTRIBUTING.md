@@ -1,0 +1,53 @@
+# Contributing to idh-smc
+
+Thanks for your interest! This document explains how to build, test and document changes.
+
+## Requirements
+
+- Rust stable. The minimum supported Rust version (MSRV) is **1.85** (edition 2024).
+
+## Quality gates
+
+Every change must pass these four commands:
+
+```sh
+cargo fmt --all --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-features
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+```
+
+In Windows PowerShell, set the doc flags first with `$env:RUSTDOCFLAGS = "-D warnings"`, then run `cargo doc --no-deps --all-features`.
+
+## Documentation rules
+
+We follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/documentation.html):
+
+- every public item has a one-line summary, then details;
+- fallible public functions have an `# Errors` section, and functions that can panic have a `# Panics` section;
+- examples are doctests: they must compile and run;
+- use intra-doc links (``[`Encoder`]``) rather than plain names;
+- private items get a comment wherever the *why* isn't obvious.
+
+These rules are enforced by `#![deny(missing_docs)]`, Clippy's `missing_errors_doc`, `missing_panics_doc` and `doc_markdown` lints, and a warning-free `cargo doc`.
+
+## Engineering rules
+
+- No `unsafe` code (`#![forbid(unsafe_code)]`).
+- The coding pipeline (image codec, error correction, matrix codec) uses integer arithmetic only, so output is identical on every platform.
+- No array larger than 16 KB on the stack; large tables live on the heap.
+- Decoders never panic, whatever the input, and never return different data than was encoded.
+- Pure Rust, no C dependencies; the crate must build for `wasm32-unknown-unknown`.
+- Test thresholds change only through an entry in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Commits
+
+Conventional commit messages, for example `feat(rs): errors-and-erasures decoding` or `docs: describe the header layout`.
+
+## Benchmarks and the browser demo
+
+Instructions are added here as these parts land.
+
+## License
+
+By contributing, you agree that your contributions are dual-licensed under MIT OR Apache-2.0, as described in the [README](README.md#license).

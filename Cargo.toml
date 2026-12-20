@@ -1,0 +1,22 @@
+[package]
+name = "idh-smc"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "Deterministic high-density matrix codes: store bytes or lossless images in a printed code and read them back from photos, offline."
+repository = "https://github.com/YASSINE-azmi/IDH-SMC"
+readme = "README.md"
+keywords = ["matrix-code", "barcode", "reed-solomon", "wavelet", "offline"]
+categories = ["encoding", "compression", "computer-vision", "multimedia::images"]
+exclude = ["tests/data/*", "idh-wasm/*", ".github/*"]
+
+[features]
+default = ["vision"]
+# Photo decoding: find, rectify and decode codes in camera images.
+vision = []
+# Deterministic distortion simulator for tests and demos.
+simulate = []
+
+[package.metadata.docs.rs]
+all-features = true

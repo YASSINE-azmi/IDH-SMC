@@ -1,0 +1,45 @@
+# Engineering and implementation decisions
+
+This log records the concrete choices made while implementing the IDH-SMC architecture described in M. Idoufkir, *Deterministic High-Density Spatial Matrix Coding* (2026). The paper sets out the architecture and its mathematical building blocks; turning it into a reusable library calls for some choices the paper leaves open, plus a few extensions for printing and camera use. Each entry gives the decision and its rationale.
+
+## D1 — Field polynomial (2026-12-20)
+
+**Decision:** GF(2¹⁶) arithmetic uses the primitive polynomial of equation (16), x¹⁶ + x¹² + x³ + x + 1 (reduction constant `0x100B`).
+
+**Rationale:** a single, documented field definition keeps encoders and decoders interoperable. A unit test confirms that α = 2 generates all 65,535 non-zero elements. The sample code in Listing 1 uses the constant `0x102B`; the implementation follows the equation.
+
+## D2 — Transform and scan order (2026-12-20)
+
+**Decision:** the two-dimensional CDF 5/3 lifting transform of Algorithm 2, with the Hilbert curve of Section 3.1 ordering the coefficients inside each subband.
+
+**Rationale:** the locality benefit targeted by contribution C1 then applies exactly where the entropy coder uses it. A benchmark comparing Hilbert, raster and Morton orders will be recorded in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+## D3 — Encryption layering (2026-12-20)
+
+**Decision:** the crate is encryption-agnostic. Applications that encrypt payloads, as Section 7 suggests, compress first, then encrypt with an authenticated scheme, then encode.
+
+**Rationale:** compression can then use the image's structure, and authenticated encryption detects tampering.
+
+## D4 — Entropy coder (2026-12-20)
+
+**Decision:** a binary context-adaptive arithmetic coder (CABAC-style) using integer arithmetic only.
+
+**Rationale:** a concrete, deterministic realization of Section 3.3 that produces identical output on every platform.
+
+## D5 — Error-correction performance path (2026-12-20)
+
+**Decision:** version 0.1 ships the classic syndrome, Berlekamp–Massey, Chien search and Forney decoder, benchmarked up to version 80 on native and `wasm32` targets. Integrating the Cantor-basis additive FFT of Section 3.4 is planned for a later release.
+
+**Rationale:** a well-understood decoder first, with measured performance; the FFT path then becomes a focused optimization.
+
+## D6 — Benchmarks (2026-12-20)
+
+**Decision:** all published figures are measured on this implementation, with hardware and settings stated.
+
+**Rationale:** anyone can reproduce them.
+
+## D7 — Extensions for printing and cameras (2026-12-20)
+
+**Decision:** version-scaled fiducials, interior alignment marks, multi-scale detection, a minimum-contrast erasure guard, erasure decoding, a CRC-32 payload check, odd image sizes in the wavelet, an optional reversible color transform, golden test vectors and a reserved header flags byte.
+
+**Rationale:** these make printed codes robust to real cameras, lens distortion and partial occlusion, and keep the format stable over time. Each is specified in [`FORMAT.md`](FORMAT.md) as it lands.

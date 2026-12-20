@@ -1,0 +1,66 @@
+//! # idh-smc
+//!
+//! Deterministic high-density spatial matrix codes, implementing the IDH-SMC
+//! architecture described by M. Idoufkir in *Deterministic High-Density Spatial
+//! Matrix Coding: A Paradigm Shift in Offline Visual Data Storage and
+//! Physical-to-Digital Asset Preservation* (2026).
+//!
+//! The crate stores bytes, or a small full-color image losslessly, in a printed
+//! matrix code and reads it back from a camera photo, entirely offline:
+//!
+//! - **image codec**: reversible color transform, integer CDF 5/3 wavelet,
+//!   Hilbert-ordered coefficients and context-adaptive binary arithmetic coding;
+//! - **matrix codec**: Reed–Solomon error correction over GF(2<sup>16</sup>),
+//!   deterministic module placement and masking;
+//! - **vision** (feature `vision`, on by default): multi-scale detection,
+//!   perspective rectification and adaptive binarization of photos;
+//! - **simulate** (feature `simulate`): a deterministic distortion simulator for
+//!   tests and demos.
+//!
+//! Every stage of the coding pipeline uses integer arithmetic only, so encoder
+//! output is bit-identical on every platform, and a decoder returns either the
+//! exact payload or an error — never different data.
+//!
+//! The crate is under active development: the layers above land release by
+//! release.
+//!
+//! # Example
+//!
+//! ```
+//! // Codes range from version 1 (21 × 21 modules) to version 80 (337 × 337 modules).
+//! assert_eq!(idh_smc::VERSION_MAX, 80);
+//! ```
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+#![warn(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::doc_markdown
+)]
+
+mod error;
+
+pub use error::{Error, Result};
+
+/// The highest matrix version.
+///
+/// Version `v` is `21 + 4 * (v - 1)` modules on a side, so version 80 is
+/// 337 × 337 modules.
+pub const VERSION_MAX: u8 = 80;
+
+/// A point in image coordinates, in pixels.
+///
+/// Used for the corners of codes found in photos and by the distortion
+/// simulator.
+///
+/// ```
+/// let p = idh_smc::Point { x: 1.5, y: 2.0 };
+/// assert_eq!(p, idh_smc::Point { x: 1.5, y: 2.0 });
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Point {
+    /// Horizontal position, growing to the right.
+    pub x: f32,
+    /// Vertical position, growing downward.
+    pub y: f32,
+}
