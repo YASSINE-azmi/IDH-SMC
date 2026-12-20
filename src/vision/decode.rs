@@ -640,7 +640,7 @@ fn align(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{EccLevel, Encoder, RenderOptions};
+    use crate::{Encoder, RenderOptions};
 
     #[test]
     fn decodes_clean_render() {
@@ -703,6 +703,7 @@ mod tests {
     #[cfg(feature = "simulate")]
     mod simulated {
         use super::*;
+        use crate::EccLevel;
         use crate::simulate::{Distortion, photograph, trial};
 
         #[test]

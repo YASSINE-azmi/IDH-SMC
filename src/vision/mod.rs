@@ -1,8 +1,5 @@
 //! Photo decoding: find matrix codes in camera images and read them (feature
 //! `vision`).
-// Parts of the pipeline are wired together step by step; until the full
-// decoder lands, some helpers are only exercised by tests.
-#![cfg_attr(not(test), allow(dead_code))]
 
 mod components;
 mod decode;

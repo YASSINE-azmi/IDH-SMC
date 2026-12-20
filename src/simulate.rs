@@ -105,8 +105,9 @@ impl Rng {
 ///
 /// # Panics
 ///
-/// Panics only with extreme scales, if rendering the code would overflow (see
-/// [`Matrix::render`]).
+/// Panics with extreme scales, if rendering the code would overflow (see
+/// [`Matrix::render`]), and with a zero, negative or non-finite
+/// `px_per_module` or `code_fraction`, which leave no picture to project.
 ///
 /// # Examples
 ///

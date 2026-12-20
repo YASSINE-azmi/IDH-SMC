@@ -104,3 +104,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 
 **Rationale:** the twelve marker corners sit in three corners of the code, so small corner errors swing the fourth corner by several modules; measured on blurred photos, that alone made most failures, and with the true geometry the same photos decoded without a single wrong module. Refitting as marks are found, plus the residual shift for lens distortion, brought blurred, tilted and occluded conditions to 30 of 30 photos in a sweep where they had been 5 to 28 of 30. Extreme points along the diagonals only find the corners of an upright square; at rotations near 45° the axis extremes are the corners, and with both candidates every rotation in 5° steps decodes.
 
+
+## D18 — Test inputs sized to the code (2026-12-20)
+
+**Decision:** the version 10 robustness gates carry a 120-byte payload, and the real-photo kit picks the largest portrait that fits each page's level and version limit (64, 56 or 48 pixels square, then grayscale), recording the choice next to the expected payload hash.
+
+**Rationale:** a version 10 code holds 255 bytes at the Medium level and 131 at High, so one 120-byte payload runs unchanged through every level. A typical 64 × 64 color portrait compresses to about 7.9 KB, more than version 65 holds at Medium (6,812 bytes), so a fixed portrait size would make the kit fail for ordinary photos rather than test the decoder.

@@ -57,6 +57,7 @@ mod arith;
 mod color;
 mod crc;
 mod error;
+#[cfg(any(feature = "vision", feature = "simulate"))]
 mod geom;
 mod gf;
 pub mod image;
