@@ -43,6 +43,7 @@ mod arith;
 mod color;
 mod crc;
 mod error;
+mod geom;
 mod gf;
 pub mod image;
 mod matrix;

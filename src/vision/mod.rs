@@ -4,6 +4,8 @@
 // decoder lands, some helpers are only exercised by tests.
 #![cfg_attr(not(test), allow(dead_code))]
 
+mod components;
+mod fiducials;
 mod threshold;
 
 use crate::{Error, Result};

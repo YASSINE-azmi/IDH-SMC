@@ -4,6 +4,7 @@
 //! perspective warp, and applies camera-like damage. The same matrix,
 //! [`Distortion`] and seed always give the same photo on a given platform.
 
+use crate::geom::Homography;
 use crate::{Matrix, Point, RenderOptions};
 
 /// What to do to the simulated photo. [`Distortion::default`] is a clean,
@@ -91,66 +92,6 @@ impl Rng {
     fn gauss(&mut self) -> f64 {
         let (u, v) = (self.unit().max(1e-12), self.unit());
         (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
-    }
-}
-
-/// A 3×3 projective transform, row-major.
-#[derive(Debug, Clone, Copy)]
-struct Homography([f64; 9]);
-
-impl Homography {
-    /// The transform taking the four `src` points to the four `dst` points.
-    fn from_4(src: [(f64, f64); 4], dst: [(f64, f64); 4]) -> Option<Self> {
-        let mut a = [[0f64; 9]; 8];
-        for (i, (&(x, y), &(u, v))) in src.iter().zip(&dst).enumerate() {
-            a[2 * i] = [x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y, u];
-            a[2 * i + 1] = [0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y, v];
-        }
-        // Gaussian elimination with partial pivoting on the 8×8 system.
-        for col in 0..8 {
-            let pivot = (col..8).max_by(|&i, &j| a[i][col].abs().total_cmp(&a[j][col].abs()))?;
-            if a[pivot][col].abs() < 1e-12 {
-                return None;
-            }
-            a.swap(col, pivot);
-            for row in 0..8 {
-                if row != col {
-                    let f = a[row][col] / a[col][col];
-                    for k in col..9 {
-                        a[row][k] -= f * a[col][k];
-                    }
-                }
-            }
-        }
-        let h: Vec<f64> = (0..8).map(|i| a[i][8] / a[i][i]).collect();
-        Some(Self([h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1.0]))
-    }
-
-    fn apply(&self, (x, y): (f64, f64)) -> (f64, f64) {
-        let h = &self.0;
-        let w = h[6] * x + h[7] * y + h[8];
-        (
-            (h[0] * x + h[1] * y + h[2]) / w,
-            (h[3] * x + h[4] * y + h[5]) / w,
-        )
-    }
-
-    fn inverse(&self) -> Self {
-        let h = &self.0;
-        let det = h[0] * (h[4] * h[8] - h[5] * h[7]) - h[1] * (h[3] * h[8] - h[5] * h[6])
-            + h[2] * (h[3] * h[7] - h[4] * h[6]);
-        let c = [
-            h[4] * h[8] - h[5] * h[7],
-            h[2] * h[7] - h[1] * h[8],
-            h[1] * h[5] - h[2] * h[4],
-            h[5] * h[6] - h[3] * h[8],
-            h[0] * h[8] - h[2] * h[6],
-            h[2] * h[3] - h[0] * h[5],
-            h[3] * h[7] - h[4] * h[6],
-            h[1] * h[6] - h[0] * h[7],
-            h[0] * h[4] - h[1] * h[3],
-        ];
-        Self(c.map(|v| v / det))
     }
 }
 
