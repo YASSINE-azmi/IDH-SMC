@@ -9,8 +9,9 @@
 | Lossless image codec | `image`, `arith` | done |
 | Error correction | `rs`, `crc` | done |
 | Matrix codec and rendering | `matrix`, `render` | done |
-| Photo decoding | `vision` (feature `vision`) | planned |
-| Distortion simulator | `simulate` (feature `simulate`) | planned |
+| Plane geometry | `geom` (with `vision` or `simulate`) | done |
+| Photo decoding | `vision` (feature `vision`) | done |
+| Distortion simulator | `simulate` (feature `simulate`) | done |
 
 ## Data flow
 
@@ -33,3 +34,11 @@ The crate skeleton (`Error`, `Point`) and the math core:
 - `render` (public `RenderOptions`, `Matrix::render`).
 - `rs`: systematic Reed–Solomon over GF(2¹⁶) with errors-and-erasures decoding (Berlekamp–Massey seeded with the erasure locator, log-domain syndromes and Chien search, Forney) and a final syndrome re-check; codewords up to 65,535 symbols.
 - `image` (public): `compress` / `decompress` for 8-bit gray and RGB images, with `ImageView`, `OwnedImage` and `Channels`; header validation, coefficient contexts and a pixel CRC-32 check (format in `FORMAT.md` §9).
+- `geom`: homographies — exact four-point solve, Hartley-normalized least-squares fit (h₃₃ = 1) and deterministic RANSAC; shared by the simulator and the decoder.
+- `simulate` (public, feature `simulate`): `Distortion`, `SimPhoto`, `photograph` (the code on a cluttered background with perspective, lens distortion, flat occluders, blur, lighting gradient, noise, salt-and-pepper and JPEG-like quantization) and `trial` (photograph, decode, compare).
+- `vision` (public `LumaView`, `rgb_to_luma`, `decode_photo`, `Detection`; feature `vision`, on by default):
+  - `threshold`: tiled Otsu binarization with interpolated thresholds and a per-pixel reliability flag for low-contrast tiles;
+  - `components` and `fiducials`: dark connected components with a quadrilateral fit (diagonal and axis extremes), marker reading through eight corner orderings, corner type, scale and module size;
+  - `decode`: a 2×2 pyramid searched where the long side is 800–3200 px, full-resolution re-detection around each marker, a 3×3 majority pass when specks break markers, triple grouping by geometry, version estimate from marker spacing, RANSAC homography over the marker corners refined by a progressive alignment-mark search, per-cell homographies, region binarization, a 3×3 vote per module, and erasures for weak, disputed or covered modules before Reed–Solomon.
+
+Robustness is enforced by `tests/vision_gating.rs` and reported by `tests/vision_report.rs` (see `BENCHMARKS.md`). `examples/real_photo_kit.rs` prints pages for checks against real phone photos.
