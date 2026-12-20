@@ -8,3 +8,4 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Crate skeleton: error type, `Point`, crate documentation, licenses and CI.
 - Math core: GF(2¹⁶) arithmetic, Hilbert/Morton/raster scan orders (`scan::hilbert_index`, `scan::hilbert_point`), CDF 5/3 integer lifting wavelet, reversible color transform.
+- Lossless image codec (`image::compress`, `image::decompress`) with a CRC-32-checked header, and a compression report over a licensed test corpus.

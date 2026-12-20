@@ -6,7 +6,7 @@
 |---|---|---|
 | Errors and shared types | `error`, `Point` | done |
 | Finite-field arithmetic, scan orders, wavelet, color transform | `gf`, `scan`, `wavelet`, `color` | done |
-| Lossless image codec | `image` | planned |
+| Lossless image codec | `image`, `arith` | done |
 | Error correction | `rs`, `crc` | planned |
 | Matrix codec and rendering | `matrix`, `render` | planned |
 | Photo decoding | `vision` (feature `vision`) | planned |
@@ -27,3 +27,6 @@ The crate skeleton (`Error`, `Point`) and the math core:
 - `scan` (public): Hilbert index/point functions; crate-internal raster, Morton and Hilbert scan orders over any grid size.
 - `wavelet`: CDF 5/3 integer lifting in 1D and 2D for any size, exactly reversible.
 - `color`: the reversible color transform.
+- `arith`: the context-adaptive binary arithmetic coder (range coder, 12-bit adaptive probabilities).
+- `crc`: CRC-32 (ISO-HDLC).
+- `image` (public): `compress` / `decompress` for 8-bit gray and RGB images, with `ImageView`, `OwnedImage` and `Channels`; header validation, coefficient contexts and a pixel CRC-32 check (format in `FORMAT.md` §9).
