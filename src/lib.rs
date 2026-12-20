@@ -42,6 +42,7 @@
 mod error;
 mod gf;
 pub mod scan;
+mod wavelet;
 
 pub use error::{Error, Result};
 
