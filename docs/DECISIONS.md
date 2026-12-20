@@ -49,3 +49,15 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** the `ubuntu-24.04-arm` CI job runs only when the repository is public.
 
 **Rationale:** free hosted ARM runners are available only to public repositories. Until then, the `macos-latest` job (Apple Silicon) already runs the full test suite on aarch64, so ARM coverage continues.
+
+## D9 — Color transform on by default (2026-12-20)
+
+**Decision:** RGB images use the reversible color transform unless a caller turns it off.
+
+**Rationale:** on the test corpus it makes natural color images 1.2–2.9× smaller (see [`BENCHMARKS.md`](BENCHMARKS.md)); only the synthetic pixel art compresses better without it.
+
+## D10 — Hilbert as the default coefficient scan order (2026-12-20)
+
+**Decision:** coefficients are scanned in Hilbert order by default; raster and Morton remain available to the format.
+
+**Rationale:** measured on the test corpus, the Hilbert order of Section 3.1 gives a small, consistent gain on photographs and X-rays (about 1–4 % over raster), the content cards carry. Synthetic images compress slightly better in raster order, so the scan order stays a header field.

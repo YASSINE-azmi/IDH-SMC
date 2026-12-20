@@ -50,6 +50,26 @@ mod wavelet;
 
 pub use error::{Error, Result};
 
+/// Hooks for this crate's own tests, benchmarks and examples. Not part of the
+/// public API: anything here can change in any release.
+#[doc(hidden)]
+pub mod __private {
+    use crate::image::ImageView;
+    use crate::scan::ScanOrder;
+
+    /// [`crate::image::compress`] with an explicit scan order (`0` raster,
+    /// `1` Morton, `2` Hilbert) and color-transform choice.
+    ///
+    /// # Errors
+    ///
+    /// [`crate::Error::InvalidInput`] for an unknown scan order.
+    pub fn compress_with_scan(img: &ImageView<'_>, scan: u8, rct: bool) -> crate::Result<Vec<u8>> {
+        let scan =
+            ScanOrder::from_id(scan).ok_or(crate::Error::InvalidInput("unknown scan order"))?;
+        crate::image::compress_with(img, scan, rct)
+    }
+}
+
 /// The highest matrix version.
 ///
 /// Version `v` is `21 + 4 * (v - 1)` modules on a side, so version 80 is
