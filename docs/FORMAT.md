@@ -4,15 +4,39 @@
 
 ## 1. Versions and size
 
+A code has a version *V* from 1 to 80 and is *S* = 21 + 4·(*V* − 1) modules on a side (21 to 337). Coordinates are (x, y) with x growing to the right and y growing down, both in 0…*S*−1. A module is dark (1) or light (0). Each version has a fixed layout: the *reserved* modules of §2–§5 and the *data* modules of §6. The fiducial scale is *f* = 1 for *V* ≤ 40 and *f* = 2 for *V* > 40.
+
 ## 2. Fiducials
+
+Three markers sit in the top-left, top-right and bottom-left corners, with their top-left modules at (0, 0), (*S* − 6*f*, 0) and (0, *S* − 6*f*). A marker is 6×6 *cells* of *f*×*f* modules: the outer ring of cells is dark, and the inner 4×4 cells show an identifier, where bit *r*·4 + *c* (counting from the least significant bit) is the cell in inner row *r*, column *c*, 1 = dark.
+
+| Scale | Top-left | Top-right | Bottom-left |
+|---|---|---|---|
+| *f* = 1 | `0x003F` | `0x00F3` | `0x015B` |
+| *f* = 2 | `0x0167` | `0x017D` | `0x019D` |
+
+Every identifier differs from every other, and from every rotation or reflection of any of them (itself included, except the identity), in at least 3 of its 16 cells. Each marker's reserved region is a 7*f*×7*f* square, the marker plus a light separator *f* modules wide on its two sides facing the inside of the code: *x* < 7*f*, *y* < 7*f* (top-left), *x* ≥ *S* − 7*f*, *y* < 7*f* (top-right) and *x* < 7*f*, *y* ≥ *S* − 7*f* (bottom-left).
 
 ## 3. Timing tracks
 
+With *t* = 6*f* − 1 (the last row and column of the top-left marker), the modules (*i*, *t*) and (*t*, *i*) for 7*f* + 1 ≤ *i* < *S* − 7*f* are reserved and dark when *i* is even.
+
 ## 4. Alignment marks
+
+Versions 7 and up have 5×5 alignment marks: a dark outer ring, a light middle ring and a dark center. Their centers lie on a grid whose coordinates on each axis are *c*ᵢ = *a* + ⌊(*i*·(*b* − *a*) + ⌊(*n* − 1)/2⌋) / (*n* − 1)⌋ for *i* = 0…*n*−1, where *a* = 6*f* + 2, *b* = *S* − 7 and *n* = ⌈(*b* − *a*) / 28⌉ + 1 (so neighbors are at most 28 modules apart). Every pair (*c*ₓ, *c*ᵧ) is considered, row by row from the top and left to right; a mark is placed only if its whole 5×5 area is still unreserved after §2, §3 and §5, and placed marks become reserved.
 
 ## 5. Format information
 
+Fifteen format bits (§7) are stored twice. With *r* = 7*f*, copy 0 takes, in bit order 0…14, the modules (0, *r*), (1, *r*), …, (*r*, *r*) and then (*r*, *r* − 1), (*r*, *r* − 2), … until 15 modules are used. Copy 1 takes (*S* − 1, *r*), (*S* − 2, *r*), …, (*S* − 8, *r*) for bits 0–7, then (*r*, *S* − 1), (*r*, *S* − 2), …, (*r*, *S* − 7) for bits 8–14. These modules are reserved before the alignment marks of §4.
+
 ## 6. Data placement
+
+All modules not reserved by §2–§5 carry data, in this order:
+
+1. Complete blocks: divide the grid into 4×4 blocks with top-left corners (4·*bx*, 4·*by*) for 0 ≤ *bx*, *by* < ⌊*S*/4⌋. Walk the block grid in Hilbert order (§9.4, with *k* = log₂ of the smallest power of two ≥ ⌊*S*/4⌋, skipping blocks outside the grid). Each block whose 16 modules are all unreserved contributes them row by row, left to right.
+2. Leftovers: every remaining unreserved module, row by row, left to right.
+
+Data bit *j* goes to the *j*-th module of this order; the codeword's 16-bit symbols fill the order symbol by symbol (§8), so each symbol in a complete block occupies exactly that block.
 
 ## 7. Masking
 
