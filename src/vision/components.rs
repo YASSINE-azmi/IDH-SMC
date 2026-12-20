@@ -30,7 +30,9 @@ pub(crate) fn components(
         stack.push(start);
         let mut area = 0usize;
         let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0, 0);
-        // Extreme points for the quad fit.
+        // Extreme points for the quad fit: along the diagonals (corners of an
+        // upright square) and along the axes (corners of one turned 45°).
+        let mut axis = [(usize::MAX, 0usize), (0, 0), (0, 0), (usize::MAX, 0)];
         let mut ext = [
             (i64::MAX, 0usize),
             (i64::MIN, 0),
@@ -57,6 +59,18 @@ pub(crate) fn components(
             if d < ext[3].0 {
                 ext[3] = (d, i);
             }
+            if y < axis[0].0 {
+                axis[0] = (y, i);
+            }
+            if x >= axis[1].0 {
+                axis[1] = (x, i);
+            }
+            if y >= axis[2].0 {
+                axis[2] = (y, i);
+            }
+            if x < axis[3].0 {
+                axis[3] = (x, i);
+            }
             let mut visit = |j: usize| {
                 if bits[j] && !seen[j] {
                     seen[j] = true;
@@ -82,12 +96,24 @@ pub(crate) fn components(
         }
         // Pixel corners: push each extreme outward to the pixel's outer corner.
         let corner = |i: usize, dx: f64, dy: f64| ((i % w) as f64 + dx, (i / w) as f64 + dy);
-        let quad = [
+        let diagonal = [
             corner(ext[0].1, 0.0, 0.0),
             corner(ext[1].1, 1.0, 0.0),
             corner(ext[2].1, 1.0, 1.0),
             corner(ext[3].1, 0.0, 1.0),
         ];
+        let turned = [
+            corner(axis[0].1, 0.5, 0.0),
+            corner(axis[1].1, 1.0, 0.5),
+            corner(axis[2].1, 0.5, 1.0),
+            corner(axis[3].1, 0.0, 0.5),
+        ];
+        // The true corners span the largest quadrilateral.
+        let quad = if quad_area(&turned) > quad_area(&diagonal) {
+            turned
+        } else {
+            diagonal
+        };
         out.push(Component { area, quad });
     }
     out

@@ -182,4 +182,39 @@ Timings on this laptop vary by up to about 2× between runs (power management an
 
 ### Synthetic photos
 
+Simulated photos from the `simulate` feature: the rendered code on a cluttered background, warped in perspective, then degraded. Each photo uses a different seed and in-plane rotation (37° steps). A version 10 code carries 120 bytes and a version 80 code 6,000 bytes. A trial succeeds when the exact payload is decoded; in every trial below, a photo that failed decoded nothing rather than wrong data.
+
+**Gates** (`cargo test --all-features --test vision_gating`, 60 photos each; the build fails below 95 %):
+
+| Condition | Code | Required |
+|---|---|---|
+| tilt 45° | V10 Medium | ≥ 95 % |
+| tilt 30°, 6 px per module | V80 Medium | ≥ 95 % |
+| blur σ = 1.5 px at 5 px per module | V10 Medium | ≥ 95 % |
+| salt-and-pepper 10 % | V10 Medium | ≥ 95 % |
+| illumination gradient 40 % | V10 Medium | ≥ 95 % |
+| JPEG quality 70 | V10 Medium | ≥ 95 % |
+| flat occlusion 5 % / 10 % / 20 % | V10 Medium / Quartile / High | ≥ 95 % |
+| code spanning 25 % of a 24-megapixel frame | V80 Medium | ≥ 19 of 20 |
+
+**Beyond the gates** (`cargo test --release --all-features --test vision_report -- --ignored --nocapture`, 40 photos each):
+
+| Condition | Code | Decoded |
+|---|---|---|
+| tilt 60° | V10 Medium | 26/40 |
+| tilt 75° | V10 Medium | 0/40 |
+| tilt 45° | V80 Medium | 30/40 |
+| flat occlusion 30 % | V10 High | 40/40 |
+| flat occlusion 40 % | V10 High | 4/40 |
+| tilt 25°, blur σ = 1, noise σ = 8, gradient 20 %, JPEG 80 | V10 Medium | 40/40 |
+
+Decode time for a V80 code spanning 30 % of the photo's long side, median of 5, release build, same machine and toolchain as above:
+
+| Photo | Median decode time |
+|---|---|
+| 12 MP (4000 × 3000) | 603 ms |
+| 48 MP (8000 × 6000) | 893 ms |
+
+Large photos are searched on halved copies (long side 800–3200 px) and revisited at full resolution only around each marker and inside each code.
+
 ### Real photos

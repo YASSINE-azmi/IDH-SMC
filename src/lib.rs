@@ -27,10 +27,24 @@
 //!
 //! # Example
 //!
+//! Encode bytes, render the code, and read it back from the picture:
+//!
 //! ```
-//! // Codes range from version 1 (21 × 21 modules) to version 80 (337 × 337 modules).
-//! assert_eq!(idh_smc::VERSION_MAX, 80);
+//! # #[cfg(feature = "vision")] {
+//! use idh_smc::{EccLevel, Encoder, LumaView, RenderOptions, decode_photo};
+//!
+//! let code = Encoder::new().ecc(EccLevel::Quartile).encode_bytes(b"Water point B-12")?;
+//! let picture = code.render(&RenderOptions::default());
+//!
+//! let photo = LumaView::new(picture.width, picture.height, &picture.data)?;
+//! let found = decode_photo(&photo)?;
+//! assert_eq!(found[0].decoded.payload, b"Water point B-12");
+//! # }
+//! # Ok::<(), idh_smc::Error>(())
 //! ```
+//!
+//! Codes range from version 1 (21 × 21 modules) to version 80 (337 × 337
+//! modules); the encoder picks the smallest version that fits unless one is set.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![warn(

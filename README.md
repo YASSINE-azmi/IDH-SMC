@@ -13,6 +13,20 @@ Deterministic high-density matrix codes for Rust: store bytes, or a small full-c
 - **Offline by design:** no network access and no external databases.
 - **Measured, reproducible numbers:** every published figure comes from this implementation (see [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)).
 
+## Robustness
+
+Measured on simulated photos (details and more conditions in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md#photo-decoding-robustness)); each row decodes at least 95 % of photos and is enforced by the test suite:
+
+| Condition | Code |
+|---|---|
+| tilt 45°, any rotation | V10 Medium |
+| blur σ = 1.5 px at 5 px per module | V10 Medium |
+| salt-and-pepper 10 %, JPEG quality 70, 40 % lighting gradient | V10 Medium |
+| 20 % of the code covered | V10 High |
+| version 80 code in a 24-megapixel photo | V80 Medium |
+
+A photo that can't be decoded yields no result, never wrong data.
+
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the crate is organized

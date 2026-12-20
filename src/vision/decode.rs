@@ -102,7 +102,14 @@ fn find_markers(img: &LumaView<'_>) -> Vec<FiducialHit> {
             h: level.height,
         };
         let b = binarize(&view, roi, 4.0, 12);
-        for mut hit in detect_fiducials(&b.bits, level.width as usize, level.height as usize) {
+        let (w, h) = (level.width as usize, level.height as usize);
+        let mut found = detect_fiducials(&b.bits, w, h);
+        if found.len() < 3 {
+            // Specks (salt-and-pepper noise, dust) break markers apart; a 3×3
+            // majority vote removes isolated pixels and keeps module shapes.
+            found.extend(detect_fiducials(&majority3(&b.bits, w, h), w, h));
+        }
+        for mut hit in found {
             hit.corners = hit.corners.map(|(x, y)| (x * level.scale, y * level.scale));
             hit.module_px *= level.scale;
             if level.scale > 1.0 {
@@ -120,6 +127,25 @@ fn find_markers(img: &LumaView<'_>) -> Vec<FiducialHit> {
         }
     }
     hits
+}
+
+/// Each pixel takes the majority value of its 3×3 neighborhood (edges use the
+/// pixels that exist).
+fn majority3(bits: &[bool], w: usize, h: usize) -> Vec<bool> {
+    let mut out = vec![false; bits.len()];
+    for y in 0..h {
+        for x in 0..w {
+            let (mut dark, mut n) = (0, 0);
+            for yy in y.saturating_sub(1)..(y + 2).min(h) {
+                for xx in x.saturating_sub(1)..(x + 2).min(w) {
+                    dark += usize::from(bits[yy * w + xx]);
+                    n += 1;
+                }
+            }
+            out[y * w + x] = dark * 2 > n;
+        }
+    }
+    out
 }
 
 /// Re-detects a marker found on a coarse level in a full-resolution window.
@@ -333,7 +359,15 @@ fn decode_version(
     )?;
     let floor = min_contrast(dark, light);
 
-    let mapping = align(img, v, global, (f64::from(dark), f64::from(light)));
+    let mapping = align(
+        img,
+        v,
+        global,
+        &src,
+        &dst,
+        (f64::from(dark), f64::from(light)),
+    );
+    let global = mapping.global;
 
     // Binarize the code's region at full resolution.
     let corners = [
@@ -420,8 +454,11 @@ fn decode_version(
             let (mx, my) = (x as f64 + 0.5, y as f64 + 0.5);
             let h = mapping.at(mx, my);
             let (mut votes, mut seen, mut weak) = (0, 0, false);
-            for dy in [-0.25, 0.0, 0.25] {
-                for dx in [-0.25, 0.0, 0.25] {
+            // Samples 0.18 module from the center stay inside the module under
+            // blur and small misalignment.
+            let off = 0.18;
+            for dy in [-off, 0.0, off] {
+                for dx in [-off, 0.0, off] {
                     match lookup(h.apply((mx + dx, my + dy))) {
                         Some((bit, ok)) => {
                             votes += usize::from(bit);
@@ -452,9 +489,22 @@ fn decode_version(
     })
 }
 
-/// Locates the alignment marks of a version (from 7 up) near where the global
-/// homography predicts them, and builds per-cell homographies between them.
-fn align(img: &LumaView<'_>, v: Version, global: Homography, (dark, light): (f64, f64)) -> Mapping {
+/// Locates the alignment marks of a version (from 7 up) and builds per-cell
+/// homographies between them.
+///
+/// Marks are searched nearest-to-a-marker first, and the homography is refit
+/// (marker corners plus every mark found so far) after each one. Marker
+/// corners alone sit in three corners of the code, so they pin its perspective
+/// poorly and the far corner can be off by several modules; each mark found
+/// corrects the prediction for the next.
+fn align(
+    img: &LumaView<'_>,
+    v: Version,
+    global: Homography,
+    src: &[(f64, f64)],
+    dst: &[(f64, f64)],
+    (dark, light): (f64, f64),
+) -> Mapping {
     let centers = alignment_centers(v);
     let n = centers.len();
     let mut mapping = Mapping {
@@ -486,15 +536,48 @@ fn align(img: &LumaView<'_>, v: Version, global: Homography, (dark, light): (f64
     let perfect = 16.0 * (255.0 - dark) + 8.0 * light;
     let worst = 16.0 * (255.0 - light) + 8.0 * dark;
     let accept = worst + 0.7 * (perfect - worst);
-    // Found image position of each lattice point (or the global prediction).
-    let mut found = vec![(0.0, 0.0); n * n];
-    for (j, &cy) in centers.iter().enumerate() {
-        for (i, &cx) in centers.iter().enumerate() {
+    let sf = s as f64;
+    let mut order: Vec<(usize, usize)> = (0..n).flat_map(|j| (0..n).map(move |i| (i, j))).collect();
+    order.sort_by(|&(i, j), &(k, l)| {
+        let near = |a: usize, b: usize| {
+            let (x, y) = (centers[a] as f64, centers[b] as f64);
+            [(0.0, 0.0), (sf, 0.0), (0.0, sf)]
+                .iter()
+                .map(|&(mx, my)| (x - mx).hypot(y - my))
+                .fold(f64::MAX, f64::min)
+        };
+        near(i, j).total_cmp(&near(k, l))
+    });
+    let (mut src, mut dst) = (src.to_vec(), dst.to_vec());
+    let mut cur = global;
+    // Found image position of each lattice point; the rest take the final fit.
+    let mut found: Vec<Option<(f64, f64)>> = vec![None; n * n];
+    for (i, j) in order {
+        let (cx, cy) = (centers[i], centers[j]);
+        {
             let (px, py) = (cx as f64 + 0.5, cy as f64 + 0.5);
-            found[j * n + i] = global.apply((px, py));
             if !placed(cx, cy) {
                 continue;
             }
+            // Lens distortion bends the code smoothly, which no homography
+            // follows: shift the prediction by the nearest found mark's residual.
+            let mut shift = (0.0, 0.0);
+            let mut nearest = usize::MAX;
+            for (k, f) in found.iter().enumerate() {
+                if let Some(at) = f {
+                    let (a, b) = (k % n, k / n);
+                    let d = a.abs_diff(i).max(b.abs_diff(j));
+                    if d < nearest {
+                        nearest = d;
+                        let p = cur.apply((centers[a] as f64 + 0.5, centers[b] as f64 + 0.5));
+                        shift = (at.0 - p.0, at.1 - p.1);
+                    }
+                }
+            }
+            let predict = |q: (f64, f64)| {
+                let r = cur.apply(q);
+                (r.0 + shift.0, r.1 + shift.1)
+            };
             // Every shift that keeps the 25 samples inside the right modules
             // scores the same, so take the centroid of the near-best plateau
             // rather than its first point.
@@ -506,9 +589,8 @@ fn align(img: &LumaView<'_>, v: Version, global: Homography, (dark, light): (f64
                     for dy in -2i32..=2 {
                         for dx in -2i32..=2 {
                             let ring = dx.unsigned_abs().max(dy.unsigned_abs());
-                            let g = gray(
-                                global.apply((px + ox + f64::from(dx), py + oy + f64::from(dy))),
-                            );
+                            let g =
+                                gray(predict((px + ox + f64::from(dx), py + oy + f64::from(dy))));
                             score += if ring == 1 { g } else { 255.0 - g };
                         }
                     }
@@ -527,10 +609,22 @@ fn align(img: &LumaView<'_>, v: Version, global: Homography, (dark, light): (f64
                 near.iter().map(|s| s.2).sum::<f64>() / count,
             );
             if best.0 >= accept {
-                found[j * n + i] = global.apply((px + best.1, py + best.2));
+                let at = predict((px + best.1, py + best.2));
+                found[j * n + i] = Some(at);
+                src.push((px, py));
+                dst.push(at);
+                cur = Homography::fit(&src, &dst).unwrap_or(cur);
             }
         }
     }
+    mapping.global = cur;
+    let found: Vec<(f64, f64)> = (0..n * n)
+        .map(|k| {
+            found[k].unwrap_or_else(|| {
+                cur.apply((centers[k % n] as f64 + 0.5, centers[k / n] as f64 + 0.5))
+            })
+        })
+        .collect();
     for j in 0..n - 1 {
         for i in 0..n - 1 {
             let code = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
@@ -556,6 +650,25 @@ mod tests {
             decode_photo(&LumaView::new(img.width, img.height, &img.data).unwrap()).unwrap();
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].decoded.payload, b"clean render");
+    }
+
+    #[test]
+    fn large_photos_skip_the_full_resolution_level() {
+        // A 24-megapixel frame is searched on halved copies only; full
+        // resolution is visited just in small windows around found markers.
+        let px = vec![200u8; 5657 * 4243];
+        let levels = detection_levels(&LumaView::new(5657, 4243, &px).unwrap());
+        assert!(!levels.is_empty());
+        assert!(
+            levels
+                .iter()
+                .all(|l| l.scale > 1.0 && l.width.max(l.height) <= LEVEL_MAX)
+        );
+        // A small photo is searched as it is.
+        let small = vec![200u8; 640 * 480];
+        let levels = detection_levels(&LumaView::new(640, 480, &small).unwrap());
+        assert_eq!(levels.len(), 1);
+        assert_eq!(levels[0].scale, 1.0);
     }
 
     #[test]

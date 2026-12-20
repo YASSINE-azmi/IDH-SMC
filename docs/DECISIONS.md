@@ -90,4 +90,17 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 
 **Decision:** the occlusion test for a version 20 code runs at the Quartile level with 10 % of the code covered, instead of the Medium level with 15 % covered.
 
-**Rationale:** a flat occluder erases every 16-bit symbol it touches, and symbols at its edge are only partly covered, so 15 % of the area erases well over 25 % of the symbols, which is more than the Medium level's parity can restore even when every covered module is correctly reported as an erasure. Measured over 30 simulated photos each after the covered-module detection was tuned: Medium decodes 29 at 5 % and 4 at 10 %; Quartile decodes 30 at 10 % and 25 at 15 %; High decodes 30 at 20 % and 29 at 25 %. Field cards that may be partly covered should use Quartile or High.
+**Rationale:** a flat occluder erases every 16-bit symbol it touches, and symbols at its edge are only partly covered, so 15 % of the area erases well over 25 % of the symbols, which is more than the Medium level's parity can restore even when every covered module is correctly reported as an erasure. Measured over 30 simulated photos each after the covered-module detection was tuned: Medium decodes 29 at 5 % and 4 at 10 %; Quartile decodes 30 at 10 % and 25 at 15 %; High decodes 30 at 20 % and 29 at 25 %. Field cards that may be partly covered should use Quartile or High. The robustness gates follow the same budget: Medium at 5 %, Quartile at 10 % and High at 20 % coverage, each decoding at least 95 % of simulated photos.
+
+## D16 — Slow reporting suite runs on demand (2026-12-20)
+
+**Decision:** `tests/vision_report.rs` is marked `#[ignore]` and run with `--ignored` in release mode before releases and when robustness changes; the gating suite (`tests/vision_gating.rs`) always runs.
+
+**Rationale:** the reporting suite simulates hundreds of photos, including 12- and 48-megapixel frames, and only prints rates and timings for [`BENCHMARKS.md`](BENCHMARKS.md). It asserts nothing a regular test run needs, and it would slow every run by minutes.
+
+## D17 — Progressive alignment and corner-candidate quads (2026-12-20)
+
+**Decision:** alignment marks are searched in order of distance from the corner markers, the homography is refit after each mark found, and each prediction is shifted by the nearest found mark's residual. Marker outlines are fitted from both diagonal and axis extreme points, keeping the larger quadrilateral.
+
+**Rationale:** the twelve marker corners sit in three corners of the code, so small corner errors swing the fourth corner by several modules; measured on blurred photos, that alone made most failures, and with the true geometry the same photos decoded without a single wrong module. Refitting as marks are found, plus the residual shift for lens distortion, brought blurred, tilted and occluded conditions to 30 of 30 photos in a sweep where they had been 5 to 28 of 30. Extreme points along the diagonals only find the corners of an upright square; at rotations near 45° the axis extremes are the corners, and with both candidates every rotation in 5° steps decodes.
+
