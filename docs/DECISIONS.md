@@ -73,3 +73,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** the format word carries the mask and error-correction level (5 bits) in a BCH(15,5) code, stored twice; the payload kind and format version live in the Reed–Solomon-protected header. The mask penalty keeps the paper's N1, N2 and N4, and its N3 term counts square windows with an entirely dark border — the shape of this format's fiducials — rather than QR-style 1:1:3:1:1 finder patterns.
 
 **Rationale:** only the mask and level are needed before error correction, so a compact, well-studied 15-bit code suffices and leaves more room for data. The adapted N3 follows the intent of the paper's penalty — avoiding data that looks like a locator pattern — for the markers this format actually uses, and is cheap to evaluate on large versions.
+
+## D13 — Marker candidates and homography fitting without extra dependencies (2026-12-20)
+
+**Decision:** fiducial candidates are 4-connected dark components with a quadrilateral fitted from extreme points (instead of tracing contours with the Suzuki–Abe algorithm named in Section 5.1), and homographies are fitted by normalized least squares with h₃₃ = 1 inside RANSAC (equation 41) instead of an SVD from a linear-algebra library.
+
+**Rationale:** a marker's border and dark inner cells form one component whose outline is the quadrilateral the decoder needs, so components give the same candidates with much less code. The normalized least-squares solve is numerically sound for the well-conditioned point sets this decoder sees. Together they keep the crate free of runtime dependencies, which keeps it small and easy to build for WebAssembly.
