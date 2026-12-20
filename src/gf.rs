@@ -4,7 +4,7 @@
 //! the primitive polynomial of the paper's equation (16),
 //! x<sup>16</sup> + x<sup>12</sup> + x<sup>3</sup> + x + 1, through log/antilog
 //! tables built once on first use.
-// The field is consumed by Reed–Solomon (G03); until then only tests use it.
+// Some helpers (pow, log) are used only by tests for now.
 #![cfg_attr(not(test), allow(dead_code))]
 
 use std::sync::OnceLock;

@@ -32,7 +32,11 @@ fn bench_decode(c: &mut Criterion) {
     let mut group = c.benchmark_group("rs_decode");
     group.sample_size(20);
     let mut seed = 0x1D4_5AC;
-    for (label, total) in [("1KB", 512), ("4KB", 2048), ("V80", V80_SYMBOLS)] {
+    for (label, total) in [
+        ("1KB-codeword", 512),
+        ("4KB-codeword", 2048),
+        ("V80", V80_SYMBOLS),
+    ] {
         for pct in [10, 25, 40, 60] {
             let parity = total * pct / 100;
             for damage in [0, parity / 2] {

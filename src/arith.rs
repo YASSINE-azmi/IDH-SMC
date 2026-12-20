@@ -3,8 +3,6 @@
 //! A range coder in the style of LZMA: a 32-bit range, a 64-bit low with carry
 //! propagation, and 12-bit adaptive probabilities. Everything is integer
 //! arithmetic, so encoder and decoder agree bit for bit on every platform.
-// Consumed by the image codec in this group.
-#![cfg_attr(not(test), allow(dead_code))]
 
 const PROB_BITS: u32 = 12;
 const PROB_ONE: u16 = 1 << PROB_BITS;

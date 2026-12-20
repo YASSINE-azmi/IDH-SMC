@@ -71,6 +71,10 @@ pub mod __private {
     }
 
     /// Reed–Solomon parity for `data` (see the crate's `rs` module).
+    ///
+    /// # Panics
+    ///
+    /// Panics if `data.len() + parity` exceeds 65,535 symbols.
     #[must_use]
     pub fn rs_encode(data: &[u16], parity: usize) -> Vec<u16> {
         crate::rs::rs_encode(data, parity)

@@ -21,9 +21,9 @@ pub enum Error {
     NotFound,
     /// The code is damaged beyond what its error correction can repair.
     TooDamaged {
-        /// How many symbol errors the decoder found.
+        /// The decoder's estimate of corrupted symbols (errors plus erasures).
         errors: usize,
-        /// How many symbol errors the code's parity can correct.
+        /// Parity symbols in the codeword: correction needs 2·errors + erasures ≤ parity.
         capacity: usize,
     },
     /// The payload's CRC-32 doesn't match after decoding.

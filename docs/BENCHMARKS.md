@@ -54,34 +54,34 @@ Typical portraits need about 5 KB at 48×48 and 8 KB at 64×64; a portrait on a 
 
 ### Native
 
-Reed–Solomon decoding (syndromes, Berlekamp–Massey, Chien search, Forney, and the final syndrome re-check), measured with `cargo bench --bench rs` (criterion, 20 samples) on 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, rustc 1.100.1 (20ddd0171 2026-11-25). "Symbol errors" is 0 (clean codeword) or the maximum correctable count, parity / 2, at random positions.
+Reed–Solomon decoding (syndromes, Berlekamp–Massey, Chien search, Forney, and the final syndrome re-check), measured with `cargo bench --bench rs` (criterion, 20 samples; the median of each benchmark's samples) on 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, rustc 1.100.1 (20ddd0171 2026-11-25). "Symbol errors" is 0 (clean codeword) or the maximum correctable count, parity / 2, at random positions.
 
 | Codeword | Parity | Symbol errors | Median decode time |
 |---|---|---|---|
-| 512 symbols (1 KB) | 10 % | 0 | 115.14 µs |
-| 512 symbols (1 KB) | 10 % | 25 | 305.25 µs |
-| 512 symbols (1 KB) | 25 % | 0 | 175.42 µs |
-| 512 symbols (1 KB) | 25 % | 64 | 899.91 µs |
-| 512 symbols (1 KB) | 40 % | 0 | 293.19 µs |
-| 512 symbols (1 KB) | 40 % | 102 | 1.6018 ms |
-| 512 symbols (1 KB) | 60 % | 0 | 460.05 µs |
-| 512 symbols (1 KB) | 60 % | 153 | 3.4084 ms |
-| 2,048 symbols (4 KB) | 10 % | 0 | 1.3194 ms |
-| 2,048 symbols (4 KB) | 10 % | 102 | 3.5007 ms |
-| 2,048 symbols (4 KB) | 25 % | 0 | 2.6413 ms |
-| 2,048 symbols (4 KB) | 25 % | 256 | 11.791 ms |
-| 2,048 symbols (4 KB) | 40 % | 0 | 4.6234 ms |
-| 2,048 symbols (4 KB) | 40 % | 409 | 22.562 ms |
-| 2,048 symbols (4 KB) | 60 % | 0 | 10.269 ms |
-| 2,048 symbols (4 KB) | 60 % | 614 | 56.837 ms |
-| 7,000 symbols (version 80) | 10 % | 0 | 20.538 ms |
-| 7,000 symbols (version 80) | 10 % | 350 | 57.349 ms |
-| 7,000 symbols (version 80) | 25 % | 0 | 51.833 ms |
-| 7,000 symbols (version 80) | 25 % | 875 | 206.48 ms |
-| 7,000 symbols (version 80) | 40 % | 0 | 103.26 ms |
-| 7,000 symbols (version 80) | 40 % | 1400 | 555.48 ms |
-| 7,000 symbols (version 80) | 60 % | 0 | 270.17 ms |
-| 7,000 symbols (version 80) | 60 % | 2100 | 836.27 ms |
+| 512 symbols (1 KB codeword) | 10 % | 0 | 105 µs |
+| 512 symbols (1 KB codeword) | 10 % | 25 | 335 µs |
+| 512 symbols (1 KB codeword) | 25 % | 0 | 215 µs |
+| 512 symbols (1 KB codeword) | 25 % | 64 | 917 µs |
+| 512 symbols (1 KB codeword) | 40 % | 0 | 304 µs |
+| 512 symbols (1 KB codeword) | 40 % | 102 | 1.7 ms |
+| 512 symbols (1 KB codeword) | 60 % | 0 | 506 µs |
+| 512 symbols (1 KB codeword) | 60 % | 153 | 3.5 ms |
+| 2,048 symbols (4 KB codeword) | 10 % | 0 | 1.2 ms |
+| 2,048 symbols (4 KB codeword) | 10 % | 102 | 3.6 ms |
+| 2,048 symbols (4 KB codeword) | 25 % | 0 | 2.5 ms |
+| 2,048 symbols (4 KB codeword) | 25 % | 256 | 11.1 ms |
+| 2,048 symbols (4 KB codeword) | 40 % | 0 | 4.0 ms |
+| 2,048 symbols (4 KB codeword) | 40 % | 409 | 22.0 ms |
+| 2,048 symbols (4 KB codeword) | 60 % | 0 | 10.6 ms |
+| 2,048 symbols (4 KB codeword) | 60 % | 614 | 56.6 ms |
+| 7,000 symbols (version 80) | 10 % | 0 | 21.8 ms |
+| 7,000 symbols (version 80) | 10 % | 350 | 58.0 ms |
+| 7,000 symbols (version 80) | 25 % | 0 | 50.8 ms |
+| 7,000 symbols (version 80) | 25 % | 875 | 209.7 ms |
+| 7,000 symbols (version 80) | 40 % | 0 | 93.2 ms |
+| 7,000 symbols (version 80) | 40 % | 1400 | 472.9 ms |
+| 7,000 symbols (version 80) | 60 % | 0 | 139.7 ms |
+| 7,000 symbols (version 80) | 60 % | 2100 | 825.7 ms |
 
 Timings on this laptop vary by up to about 2× between runs (power management and background load); the table is a single full run, not the best one. A clean version-80 codeword at ECC Medium (25 % parity) decodes in tens of milliseconds; the worst case is maximum damage at 60 % parity. A faster syndrome and locator path (the additive FFT of Section 3.4) is planned for a later release.
 

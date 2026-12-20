@@ -5,8 +5,6 @@
 //! ≥ 1 is supported, with whole-sample symmetric extension at both ends, as in
 //! JPEG 2000. Additions wrap on overflow, so corrupt input can't panic; valid
 //! 8-bit data never comes close to wrapping.
-// Consumed by the image codec (G02).
-#![cfg_attr(not(test), allow(dead_code))]
 
 /// Forward 1D transform in place: the output is `[low…, high…]` with
 /// `ceil(n / 2)` low-pass coefficients first. `tmp` is scratch space.

@@ -3,7 +3,7 @@
 //! The Hilbert curve (the paper's section 3.1) keeps neighbors in the grid close
 //! together in the sequence, which helps the entropy coder. Raster and Morton
 //! (Z-order) scans are provided for comparison.
-// ScanOrder and scan_positions are consumed by the image codec (G02).
+// Raster and Morton orders are used only through benchmarks and tests.
 #![cfg_attr(not(test), allow(dead_code))]
 
 /// The Hilbert distance of the cell `(x, y)` on a `2^order × 2^order` grid.

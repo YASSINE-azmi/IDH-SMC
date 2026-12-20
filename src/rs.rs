@@ -8,7 +8,7 @@
 //! known to be unreliable) with `2e + f ≤ parity`: syndromes, Berlekamp–Massey
 //! seeded with the erasure locator, Chien search and Forney's formula. A result
 //! is only returned after its syndromes are recomputed and found to be zero.
-// Consumed by the matrix codec (G04).
+// Used by the matrix codec; until it lands, only tests and benchmarks call it.
 #![cfg_attr(not(test), allow(dead_code))]
 
 use crate::gf::{ORDER, div, exp, inv, mul, mul_with, tables};
@@ -34,6 +34,8 @@ fn generator(parity: usize) -> Vec<u16> {
 
 /// The `parity` check symbols for `data` (the remainder of data·x^parity / g).
 ///
+/// With `parity == 0` there are no check symbols and the result is empty.
+///
 /// # Panics
 ///
 /// Panics if `data.len() + parity` exceeds 65,535 symbols.
@@ -42,6 +44,9 @@ pub(crate) fn rs_encode(data: &[u16], parity: usize) -> Vec<u16> {
         data.len() + parity <= MAX_CODEWORD,
         "codeword longer than 65,535 symbols"
     );
+    if parity == 0 {
+        return Vec::new();
+    }
     let g = generator(parity);
     let mut rem = vec![0u16; parity];
     for &d in data {
@@ -209,7 +214,7 @@ pub(crate) fn rs_decode(codeword: &mut [u16], parity: usize, erasures: &[usize])
     let errors = l.saturating_sub(rho);
     if degree != l || 2 * errors + rho > parity {
         return Err(Error::TooDamaged {
-            errors: l,
+            errors: l.max(degree),
             capacity: parity,
         });
     }
@@ -346,6 +351,8 @@ mod tests {
             damage(&mut cw, parity / 2 + 1, &mut rng); // 2·errors = parity + 2
             match rs_decode(&mut cw, parity, &[]) {
                 Err(Error::TooDamaged { .. }) => detected += 1,
+                // A wrong Ok (miscorrection to another codeword) is caught later by
+                // the payload CRC-32; it can never be the original data here.
                 Ok(_) => assert_ne!(&cw[..n], &data[..], "decoded to the original by luck"),
                 Err(e) => panic!("unexpected error {e}"),
             }
@@ -361,6 +368,14 @@ mod tests {
         damage(&mut cw, 875, &mut rng);
         assert_eq!(rs_decode(&mut cw, 1750, &[]), Ok(875));
         assert_eq!(&cw[..5250], &data[..]);
+    }
+
+    #[test]
+    fn zero_parity_encodes_nothing() {
+        assert!(rs_encode(&[1, 2, 3], 0).is_empty());
+        assert!(rs_encode(&[], 0).is_empty());
+        let mut cw = vec![1u16, 2, 3];
+        assert_eq!(rs_decode(&mut cw, 0, &[]), Ok(0));
     }
 
     #[test]

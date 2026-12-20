@@ -2,8 +2,6 @@
 //!
 //! It decorrelates red, green and blue into one luma and two chroma channels
 //! using integers only, so it inverts exactly.
-// Consumed by the image codec (G02).
-#![cfg_attr(not(test), allow(dead_code))]
 
 /// RGB → (Y, Cb, Cr): Y = ⌊(R + 2G + B) / 4⌋, Cb = B − G, Cr = R − G.
 pub(crate) fn rct_forward(r: i32, g: i32, b: i32) -> (i32, i32, i32) {
