@@ -20,30 +20,90 @@
 
 ## 9. Image payload
 
-An image payload is a 17-byte header followed by one arithmetic-coded stream (all integers little-endian).
+An image payload is a 17-byte header followed by one arithmetic-coded stream. Multi-byte integers are little-endian. This section is self-contained: a decoder can be written from it alone.
+
+### 9.1 Header
 
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 4 | magic `IDHI` |
 | 4 | 1 | coder version, `1` |
-| 5 | 2 | width in pixels, 1–4096 |
-| 7 | 2 | height in pixels, 1–4096 |
+| 5 | 2 | width *W* in pixels, 1–4096 |
+| 7 | 2 | height *H* in pixels, 1–4096 |
 | 9 | 1 | channels: `1` (gray) or `3` (RGB) |
-| 10 | 1 | flags: bit 0 = reversible color transform (RGB only); other bits must be 0 |
-| 11 | 1 | wavelet levels, ≤ the level rule below |
+| 10 | 1 | flags: bit 0 = reversible color transform (allowed only with 3 channels); other bits must be 0 |
+| 11 | 1 | wavelet levels *L*, at most the level rule of 9.3 for *W*×*H* |
 | 12 | 1 | scan order: `0` raster, `1` Morton, `2` Hilbert |
-| 13 | 4 | CRC-32 (ISO-HDLC) of the original pixel bytes |
+| 13 | 4 | CRC-32 (ISO-HDLC: reflected polynomial `0xEDB88320`, initial value and final XOR `0xFFFFFFFF`) of the original pixel bytes |
 
-**Planes.** Gray images have one plane. RGB images have three: Y, Cb, Cr when the color transform is on (Y = ⌊(R + 2G + B) / 4⌋, Cb = B − G, Cr = R − G), otherwise R, G, B. Planes are coded one after another in the same stream, each with fresh contexts.
+A decoder rejects a header with any other value. It also rejects a payload whose sample count *W*·*H*·channels exceeds 1024 × (payload length − 17): a valid stream costs at least about 0.011 bit per coefficient, so such a claim can't be genuine.
 
-**Transform.** Each plane gets `levels` rounds of the CDF 5/3 integer lifting transform, rows then columns, on the shrinking low-low band (whole-sample symmetric extension; any length ≥ 1; low-pass coefficients first). The encoder uses the level rule: halve until both sides of the low-low band are at most 8, at most 6 times.
+### 9.2 Planes
 
-**Subbands** are coded coarsest first: the final low-low band, then for each level from coarsest to finest the HL (top-right), LH (bottom-left) and HH (bottom-right) bands. Inside a band, coefficients follow the header's scan order; Morton and Hilbert walk the enclosing power-of-two square and skip cells outside the band.
+Pixels are row-major without padding. A gray image has one plane. An RGB image has three planes: with the color transform, Y = ⌊(R + 2G + B) / 4⌋, Cb = B − G, Cr = R − G (inverse: G = Y − ⌊(Cb + Cr) / 4⌋, R = Cr + G, B = Cb + G); without it, R, G, B. Planes are coded one after another in one stream, each with a fresh set of contexts. ⌊·⌋ is floor division (arithmetic shift right for divisions by 2 and 4).
 
-**Coefficients.** Low-low coefficients are coded as residuals against the floor mean of their already-coded 4-neighbors (0 if none). Each coded value is: a *zero* flag (adaptive context chosen by subband kind and by the sum of the magnitudes of the already-coded 8-neighbors: 0, 1–2, 3–8, 9+), then a sign bit (bypass), then the magnitude minus one in unary over 14 adaptive bins, then — if all 14 are ones — the remainder in Exp-Golomb order 0 with bypass bits (prefix at most 24).
+### 9.3 Transform
 
-**Arithmetic coder.** A binary range coder: 32-bit range, carry-propagating low, 12-bit probabilities adapting with shift 5, renormalizing below 2²⁴; the encoder flushes 5 bytes. Reading past the end of the stream yields zero bytes.
+Each plane gets *L* rounds of the CDF 5/3 integer lifting transform, first on every row, then on every column, of the current low-low band (starting with the whole *W*×*H* plane; after each round the low-low band is ⌈w/2⌉ × ⌈h/2⌉).
 
-**Decoding** reconstructs the pixels and rejects the payload if any value falls outside 0–255 or the CRC-32 doesn't match.
+One-dimensional forward transform of a sequence *x* of length *n* ≥ 2 (a sequence of length 1 is left unchanged). Let *n*ₗ = ⌈n/2⌉ and *n*ₕ = ⌊n/2⌋:
+
+- predict, for 0 ≤ i < *n*ₕ: d[i] = x[2i+1] − ⌊(x[2i] + x[2i+2]) / 2⌋, where x[2i+2] means x[2i] when 2i+2 = n;
+- update, for 0 ≤ i < *n*ₗ: s[i] = x[2i] + ⌊(d[i−1] + d[i] + 2) / 4⌋, where d[−1] means d[0] and d[i] for i ≥ *n*ₕ means d[*n*ₕ−1];
+- the output is s[0..*n*ₗ] followed by d[0..*n*ₕ].
+
+The inverse undoes the update, then the predict, with the same rules. Arithmetic is 32-bit two's complement with wrap-around (valid images never wrap).
+
+Level rule (used by the encoder): start from (w, h) = (*W*, *H*); while w > 8 or h > 8, and fewer than 6 levels have been counted, set w = ⌈w/2⌉, h = ⌈h/2⌉ and count one level.
+
+### 9.4 Subbands and scan order
+
+Subbands are coded coarsest first: the final low-low band (top-left, size of the low-low band after *L* rounds), then for each round from the last (coarsest) to the first (finest), with *w*×*h* the low-low size at the start of that round, *w*ₗ = ⌈w/2⌉ and *h*ₗ = ⌈h/2⌉:
+
+- HL: columns *w*ₗ…w−1, rows 0…*h*ₗ−1;
+- LH: columns 0…*w*ₗ−1, rows *h*ₗ…h−1;
+- HH: columns *w*ₗ…w−1, rows *h*ₗ…h−1.
+
+Empty bands are skipped. Positions inside a band are band-local (x, y) and visited in the header's scan order:
+
+- **raster:** row by row, left to right;
+- **Morton** and **Hilbert:** let *k* = log₂ of the smallest power of two ≥ max(band width, band height, 1); walk d = 0 … 4ᵏ − 1 and skip positions outside the band. Morton takes x from the even bits of d and y from the odd bits. Hilbert maps d to (x, y) with the inverse of the paper's Algorithm 1 on a 2ᵏ × 2ᵏ grid (the base case visits (0,0), (0,1), (1,1), (1,0)); the crate exposes it as `scan::hilbert_point`.
+
+### 9.5 Coefficients and contexts
+
+Each plane has 7 context *kinds*: kinds 0–5 are HL, LH, HH at the finest round (kinds 0, 2, 4) or at any coarser round (kinds 1, 3, 5); kind 6 is the low-low band. Every kind has 4 *zero* contexts and 14 *magnitude* contexts; all start at probability ½.
+
+For each position, in scan order, the coder keeps per band: the coded magnitude (the absolute value of the value actually coded) and the reconstructed coefficient, both initially absent.
+
+- **Low-low prediction:** the value coded is the residual r = c − p, where p is the floor mean (rounded toward −∞) of the reconstructed coefficients of the already-coded 4-neighbors (left, right, up, down, inside the band), or 0 if there are none.
+- **Bucket:** the sum of the coded magnitudes of the already-coded 8-neighbors inside the band, mapped to 0 (sum 0), 1 (1–2), 2 (3–8) or 3 (9 and more). In the low-low band the coded magnitudes are residual magnitudes.
+- **Value v** (the coefficient, or the low-low residual):
+  1. the zero flag with context zero[kind][bucket]: bit 1 if v ≠ 0; if 0, the value is 0 and coding stops;
+  2. the sign as a bypass bit: 1 = negative;
+  3. m = |v| − 1 in unary over magnitude[kind][0…13]: bin i is 1 if m > i, and coding of the unary part stops at the first 0;
+  4. if all 14 bins are 1: m − 14 in Exp-Golomb order 0 with bypass bits: *n* zero bits, then the *n* + 1 bits of (m − 14) + 1, most significant first, where *n* = ⌊log₂((m − 14) + 1)⌋. A decoder rejects *n* > 24.
+
+### 9.6 Arithmetic coder
+
+A binary range coder with a 32-bit range, a 64-bit low with carry propagation, and probabilities *p* = P(bit = 0) in units of 1/4096.
+
+- Encode a bit with context *p*: bound = (range >> 12) × *p*. Bit 0: range = bound. Bit 1: low += bound, range −= bound. Then update the context: after a 1, *p* −= *p* >> 5; after a 0, *p* += (4096 − *p*) >> 5.
+- Bypass bit: range >>= 1; for a 1, low += range.
+- After every bit, while range < 2²⁴: range <<= 8 and shift low.
+- Shift low (LZMA style). The encoder keeps a *cache* byte and a counter *pending* (bytes held back: the cache plus any `0xFF` bytes after it). If (low mod 2³²) < `0xFF000000` or low ≥ 2³²: let carry = low >> 32 (0 or 1); output (cache + carry) mod 256, then *pending* − 1 bytes of (`0xFF` + carry) mod 256; set cache = (low >> 24) mod 256 and *pending* = 0. In every case, then increment *pending* and set low = (low mod 2²⁴) << 8.
+- The encoder starts with low = 0, range = `0xFFFFFFFF`, cache = 0 and *pending* = 1, so the stream always begins with a 0 byte. At the end it performs shift low 5 times.
+- The decoder starts with range = `0xFFFFFFFF` and code = the first 5 stream bytes, big-endian (the leading byte shifts out). Decode a bit: bound = (range >> 12) × *p*; the bit is 1 if code ≥ bound (then code −= bound, range −= bound), otherwise range = bound; update *p* as above. Bypass: range >>= 1; the bit is 1 if code ≥ range (then code −= range). Renormalize like the encoder, shifting the next stream byte into code. Bytes past the end of the stream read as 0.
+
+### 9.7 Decoding and verification
+
+After the inverse transform (and inverse color transform), every sample must lie in 0–255, and the CRC-32 of the reconstructed pixel bytes must equal the header's; otherwise the payload is rejected.
+
+### 9.8 Example
+
+The 2×2 gray image with pixels 0, 64, 128, 255 (row-major), compressed with the default settings (no levels, Hilbert scan), is these 32 bytes:
+
+```text
+49 44 48 49 01 02 00 02 00 01 00 00 02 1a 25 5f 47 00 60 ff 7d 98 b6 52 1e ac 67 b1 32 77 bc b0
+```
 
 ## 10. Rendering

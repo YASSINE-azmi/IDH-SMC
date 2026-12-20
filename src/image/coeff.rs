@@ -9,6 +9,7 @@
 
 use crate::arith::{ArithDecoder, ArithEncoder, Context};
 use crate::scan::{ScanOrder, scan_positions};
+use crate::wavelet::band_sizes;
 use crate::{Error, Result};
 
 /// Unary magnitude bins before the Exp-Golomb escape.
@@ -31,13 +32,11 @@ struct Band {
 /// The subbands of a `width × height` plane after `levels` decompositions,
 /// coarsest first.
 fn bands(width: usize, height: usize, levels: u8) -> Vec<Band> {
-    let mut sizes = Vec::with_capacity(levels.into());
-    let (mut w, mut h) = (width, height);
-    for _ in 0..levels {
-        sizes.push((w, h));
-        w = w.div_ceil(2);
-        h = h.div_ceil(2);
-    }
+    // The final low-low band is what remains after the last halving.
+    let sizes = band_sizes(width, height, levels);
+    let (w, h) = sizes
+        .last()
+        .map_or((width, height), |&(w, h)| (w.div_ceil(2), h.div_ceil(2)));
     let mut out = vec![Band {
         x0: 0,
         y0: 0,

@@ -32,6 +32,11 @@ use header::Header;
 /// Largest supported width or height, in pixels.
 pub const MAX_SIDE: u32 = 4096;
 
+/// A coded coefficient costs at least about 0.011 bit (the cheapest zero flag),
+/// so a valid stream of `n` bytes holds at most ~730·n coefficients. Rejecting
+/// larger claims up front stops a tiny header from forcing a huge decode.
+const MAX_COEFFICIENTS_PER_BYTE: usize = 1024;
+
 /// Whether RGB images use the reversible color transform by default.
 const RCT_DEFAULT: bool = true;
 
@@ -201,6 +206,9 @@ pub(crate) fn compress_with(
 pub fn decompress(data: &[u8]) -> Result<OwnedImage> {
     let (hd, stream) = Header::parse(data)?;
     let (w, h) = (hd.width as usize, hd.height as usize);
+    if w * h * hd.channels.count() > MAX_COEFFICIENTS_PER_BYTE * stream.len() {
+        return Err(Error::Corrupt("image size too large for its data"));
+    }
     let mut dec = ArithDecoder::new(stream);
     let mut planes = Vec::with_capacity(hd.channels.count());
     for _ in 0..hd.channels.count() {

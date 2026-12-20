@@ -61,3 +61,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** coefficients are scanned in Hilbert order by default; raster and Morton remain available to the format.
 
 **Rationale:** measured on the test corpus, the Hilbert order of Section 3.1 gives a small, consistent gain on photographs and X-rays (about 1–4 % over raster), the content cards carry. Synthetic images compress slightly better in raster order, so the scan order stays a header field.
+
+## D11 — Coefficient model and image header (2026-12-20)
+
+**Decision:** the zero flag's context uses the summed magnitudes of the already-coded 8-neighbors (four buckets) per subband kind; the low-low band is coded as residuals against the mean of its coded neighbors; the image header carries a CRC-32 of the pixels; a payload claiming more than 1024 samples per stream byte is rejected.
+
+**Rationale:** neighbor magnitudes predict significance better than a plain non-zero count, and work with any scan order because only already-coded neighbors count. Predicting the low-low band removes most of its cost on small card images. The pixel CRC lets the image codec verify its own output, and the size check stops a few header bytes from forcing a large decode. All of it is specified in [`FORMAT.md`](FORMAT.md) §9.

@@ -74,6 +74,32 @@ proptest! {
 }
 
 #[test]
+fn tiny_header_claiming_a_huge_image_is_rejected_fast() {
+    // A valid header for a 4096 x 4096 RGB image with no coefficient data.
+    let img = random_image(1, 1, true, 3);
+    let mut packed = compress(&img.view()).unwrap();
+    packed.truncate(17);
+    packed[5..9].copy_from_slice(&[0x00, 0x10, 0x00, 0x10]);
+    packed.extend([0u8; 16]);
+    let start = std::time::Instant::now();
+    assert!(matches!(decompress(&packed), Err(Error::Corrupt(_))));
+    assert!(start.elapsed() < std::time::Duration::from_millis(100));
+}
+
+#[test]
+fn largest_all_zero_image_still_decodes() {
+    // The most compressible valid image must stay under the size guard.
+    let img = OwnedImage {
+        width: 4096,
+        height: 4096,
+        channels: Channels::Luma8,
+        data: vec![0; 4096 * 4096],
+    };
+    let packed = compress(&img.view()).unwrap();
+    assert_eq!(decompress(&packed).unwrap(), img);
+}
+
+#[test]
 fn gradient_compresses_well() {
     let img = gradient(64, 64);
     let len = compress(&img.view()).unwrap().len();
@@ -124,4 +150,17 @@ fn truncated_stream_is_an_error_or_exact() {
         }
     }
     assert!(decompress(&packed[..packed.len() / 2]).is_err());
+}
+
+#[test]
+fn tiny_image_bytes_are_pinned() {
+    // FORMAT.md §9 quotes these bytes; any change to them is a format change.
+    let pixels = [0u8, 64, 128, 255];
+    let packed = compress(&ImageView::luma8(2, 2, &pixels).unwrap()).unwrap();
+    let hex: String = packed.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(
+        hex,
+        "494448490102000200010000021a255f470060ff7d98b6521eac67b13277bcb0"
+    );
+    assert_eq!(decompress(&packed).unwrap().data, pixels);
 }

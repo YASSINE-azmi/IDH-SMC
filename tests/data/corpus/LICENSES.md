@@ -1,6 +1,6 @@
 # Test corpus — sources and licenses
 
-These images are test data only; they are excluded from the published crate. Each downloaded file was taken from the 960 px preview on Wikimedia Commons and then downscaled to at most 256 px (portraits center-cropped to a square, X-rays converted to grayscale), saved as PNG without metadata.
+These images are test data only; they are excluded from the published crate. Each downloaded file was taken from the 960 px preview on Wikimedia Commons and then downscaled to at most 256 px (portraits center-cropped to a square, X-rays converted to grayscale), saved as PNG without EXIF or other descriptive metadata (some files keep an embedded color profile).
 
 | File | Source (Wikimedia Commons) | License |
 |---|---|---|

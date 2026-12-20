@@ -82,7 +82,7 @@ pub(crate) fn forward_2d(plane: &mut [i32], width: usize, height: usize, levels:
 }
 
 /// The low-low band size at the start of each level.
-fn band_sizes(width: usize, height: usize, levels: u8) -> Vec<(usize, usize)> {
+pub(crate) fn band_sizes(width: usize, height: usize, levels: u8) -> Vec<(usize, usize)> {
     let mut sizes = Vec::with_capacity(levels.into());
     let (mut w, mut h) = (width, height);
     for _ in 0..levels {
