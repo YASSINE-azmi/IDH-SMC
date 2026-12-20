@@ -85,3 +85,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** data modules outside complete 4×4 blocks are placed along a Hilbert walk of the module grid, not row by row.
 
 **Rationale:** a 16-bit symbol placed row by row across leftovers can stretch over many modules of one row, so a single occluder or smudge damages more symbols than it needs to. Along a Hilbert walk each leftover symbol stays compact. In simulated trials with flat occluders on a version 20 code at the Medium level, the share of photos decoded rose from 22 to 29 of 30 at 5 % occlusion and from 4 to 12 of 30 at 8 %; the stronger levels were unchanged.
+
+## D15 — Occlusion tests sized to the error-correction budget (2026-12-20)
+
+**Decision:** the occlusion test for a version 20 code runs at the Quartile level with 10 % of the code covered, instead of the Medium level with 15 % covered.
+
+**Rationale:** a flat occluder erases every 16-bit symbol it touches, and symbols at its edge are only partly covered, so 15 % of the area erases well over 25 % of the symbols, which is more than the Medium level's parity can restore even when every covered module is correctly reported as an erasure. Measured over 30 simulated photos each after the covered-module detection was tuned: Medium decodes 29 at 5 % and 4 at 10 %; Quartile decodes 30 at 10 % and 25 at 15 %; High decodes 30 at 20 % and 29 at 25 %. Field cards that may be partly covered should use Quartile or High.

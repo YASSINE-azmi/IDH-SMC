@@ -378,7 +378,8 @@ fn decode_version(
     };
 
     // Covered modules. A code never shows a uniform 5×5-module patch, so a
-    // window whose module centers span less than the contrast floor is covered
+    // window whose module centers span less than half the code's own contrast
+    // (and at least the contrast floor) is covered
     // (a finger, a sticker, paper). And true modules read near the dark or light
     // end of their window, while a flat occluder's gray sits mid-range. Both
     // become erasures: an erasure costs one parity symbol, a wrong guess two.
@@ -388,6 +389,7 @@ fn decode_version(
             gray(mapping.at(mx, my).apply((mx, my))).map_or(-1, i32::from)
         })
         .collect();
+    let span = i32::from(floor).max((i32::from(light) - i32::from(dark)) / 2);
     let covered = |x: usize, y: usize| -> bool {
         let g = center_gray[y * s + x];
         let (mut lo, mut hi) = (i32::MAX, i32::MIN);
@@ -400,7 +402,16 @@ fn decode_version(
                 }
             }
         }
-        g < 0 || hi - lo < i32::from(floor) || (2 * g - lo - hi).abs() < (hi - lo) / 2
+        if g < 0 || hi - lo < span {
+            return true;
+        }
+        // A window's extremes stand for the code's dark and light only if they
+        // are near the levels measured on its marker: one stray code module
+        // beside an occluder must not make the occluder's gray look dark.
+        let (d, l) = (i32::from(dark), i32::from(light));
+        let lo = lo.min(d + (l - d) / 4);
+        let hi = hi.max(l - (l - d) / 2);
+        (2 * g - lo - hi).abs() < (hi - lo) / 2
     };
     let mut modules = vec![false; s * s];
     let mut unreliable = vec![false; s * s];
