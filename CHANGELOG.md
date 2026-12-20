@@ -10,3 +10,4 @@ All notable changes to this project are documented here. The format follows [Kee
 - Math core: GF(2¹⁶) arithmetic, Hilbert/Morton/raster scan orders (`scan::hilbert_index`, `scan::hilbert_point`), CDF 5/3 integer lifting wavelet, reversible color transform.
 - Lossless image codec (`image::compress`, `image::decompress`) with a CRC-32-checked header, and a compression report over a licensed test corpus.
 - Reed–Solomon error correction over GF(2¹⁶) with errors and erasures, and decode-latency benchmarks up to a version-80 codeword.
+- Matrix codes: versions 1–80 with version-scaled fiducials, `Encoder` (bytes or images, automatic or fixed version), `decode_matrix`, `Matrix::render`, golden test vectors and a capacity table.

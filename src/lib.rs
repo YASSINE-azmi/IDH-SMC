@@ -46,12 +46,14 @@ mod error;
 mod gf;
 pub mod image;
 mod matrix;
+mod render;
 mod rs;
 pub mod scan;
 mod wavelet;
 
 pub use error::{Error, Result};
 pub use matrix::{Decoded, EccLevel, Encoder, Matrix, PayloadKind, Version, decode_matrix};
+pub use render::RenderOptions;
 
 /// Hooks for this crate's own tests, benchmarks and examples. Not part of the
 /// public API: anything here can change in any release.
@@ -70,6 +72,22 @@ pub mod __private {
         let scan =
             ScanOrder::from_id(scan).ok_or(crate::Error::InvalidInput("unknown scan order"))?;
         crate::image::compress_with(img, scan, rct)
+    }
+
+    /// CRC-32 of a matrix's modules packed row-major, 8 per byte, most
+    /// significant bit first (used by the golden vectors).
+    #[must_use]
+    pub fn module_crc(m: &crate::Matrix) -> u32 {
+        let packed: Vec<u8> = m
+            .modules()
+            .chunks(8)
+            .map(|c| {
+                c.iter()
+                    .enumerate()
+                    .fold(0u8, |b, (i, &d)| b | u8::from(d) << (7 - i))
+            })
+            .collect();
+        crate::crc::crc32(&packed)
     }
 
     /// Reed–Solomon parity for `data` (see the crate's `rs` module).

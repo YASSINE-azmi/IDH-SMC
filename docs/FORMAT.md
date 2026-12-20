@@ -188,3 +188,5 @@ The 2×2 gray image with pixels 0, 64, 128, 255 (row-major), compressed with the
 ```
 
 ## 10. Rendering
+
+A matrix of side *S* is drawn with a light quiet zone of *q* modules on every side (4 recommended) and *p* pixels per module, as a square image of side (*S* + 2*q*)·*p*. Dark modules use the dark gray level and everything else the light one. Printed codes should keep the quiet zone clear.

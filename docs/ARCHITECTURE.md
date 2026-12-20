@@ -8,7 +8,7 @@
 | Finite-field arithmetic, scan orders, wavelet, color transform | `gf`, `scan`, `wavelet`, `color` | done |
 | Lossless image codec | `image`, `arith` | done |
 | Error correction | `rs`, `crc` | done |
-| Matrix codec and rendering | `matrix`, `render` | planned |
+| Matrix codec and rendering | `matrix`, `render` | done |
 | Photo decoding | `vision` (feature `vision`) | planned |
 | Distortion simulator | `simulate` (feature `simulate`) | planned |
 
@@ -29,5 +29,7 @@ The crate skeleton (`Error`, `Point`) and the math core:
 - `color`: the reversible color transform.
 - `arith`: the context-adaptive binary arithmetic coder (range coder, 12-bit adaptive probabilities).
 - `crc`: CRC-32 (ISO-HDLC).
+- `matrix` (public `Version`, `Matrix`, `EccLevel`, `Encoder`, `Decoded`, `PayloadKind`, `decode_matrix`): version layouts (scaled fiducials, timing, format areas, alignment marks, block-ordered data), BCH format word, the paper's eight masks with penalty selection, and the RS-protected, CRC-checked header (`FORMAT.md` §1–§8).
+- `render` (public `RenderOptions`, `Matrix::render`).
 - `rs`: systematic Reed–Solomon over GF(2¹⁶) with errors-and-erasures decoding (Berlekamp–Massey seeded with the erasure locator, log-domain syndromes and Chien search, Forney) and a final syndrome re-check; codewords up to 65,535 symbols.
 - `image` (public): `compress` / `decompress` for 8-bit gray and RGB images, with `ImageView`, `OwnedImage` and `Channels`; header validation, coefficient contexts and a pixel CRC-32 check (format in `FORMAT.md` §9).
