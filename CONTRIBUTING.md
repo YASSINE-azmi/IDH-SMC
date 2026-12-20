@@ -36,13 +36,22 @@ These rules are enforced by `#![deny(missing_docs)]`, Clippy's `missing_errors_d
 - No `unsafe` code (`#![forbid(unsafe_code)]`).
 - The coding pipeline (image codec, error correction, matrix codec) uses integer arithmetic only, so output is identical on every platform.
 - No array larger than 16 KB on the stack; large tables live on the heap.
-- Decoders never panic, whatever the input, and never return different data than was encoded.
+- Decoders never panic, whatever the input, and return only payloads verified by Reed–Solomon decoding and a CRC-32 check; anything else is an error.
 - Pure Rust, no C dependencies; the crate must build for `wasm32-unknown-unknown`.
 - Test thresholds change only through an entry in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Commits
 
 Conventional commit messages, for example `feat(rs): errors-and-erasures decoding` or `docs: describe the header layout`.
+
+## WebAssembly
+
+The crate must build for `wasm32-unknown-unknown`:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --target wasm32-unknown-unknown --all-features
+```
 
 ## Benchmarks and the browser demo
 

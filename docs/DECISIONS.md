@@ -43,3 +43,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** version-scaled fiducials, interior alignment marks, multi-scale detection, a minimum-contrast erasure guard, erasure decoding, a CRC-32 payload check, odd image sizes in the wavelet, an optional reversible color transform, golden test vectors and a reserved header flags byte.
 
 **Rationale:** these make printed codes robust to real cameras, lens distortion and partial occlusion, and keep the format stable over time. Each is specified in [`FORMAT.md`](FORMAT.md) as it lands.
+
+## D8 — ARM CI job while the repository is private (2026-12-20)
+
+**Decision:** the `ubuntu-24.04-arm` CI job runs only when the repository is public.
+
+**Rationale:** free hosted ARM runners are available only to public repositories. Until then, the `macos-latest` job (Apple Silicon) already runs the full test suite on aarch64, so ARM coverage continues.

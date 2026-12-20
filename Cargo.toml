@@ -18,5 +18,13 @@ vision = []
 # Deterministic distortion simulator for tests and demos.
 simulate = []
 
+# Heavy test suites (photo simulation, version-80 error correction) run optimized;
+# overflow checks and debug assertions stay on.
+[profile.test]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2
+
 [package.metadata.docs.rs]
 all-features = true

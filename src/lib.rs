@@ -18,8 +18,9 @@
 //!   tests and demos.
 //!
 //! Every stage of the coding pipeline uses integer arithmetic only, so encoder
-//! output is bit-identical on every platform, and a decoder returns either the
-//! exact payload or an error — never different data.
+//! output is bit-identical on every platform. Decoded payloads are verified by
+//! Reed–Solomon decoding and a CRC-32 check: when a payload can't be recovered
+//! and verified, the decoder returns an error.
 //!
 //! The crate is under active development: the layers above land release by
 //! release.
@@ -52,6 +53,8 @@ pub const VERSION_MAX: u8 = 80;
 ///
 /// Used for the corners of codes found in photos and by the distortion
 /// simulator.
+///
+/// # Examples
 ///
 /// ```
 /// let p = idh_smc::Point { x: 1.5, y: 2.0 };

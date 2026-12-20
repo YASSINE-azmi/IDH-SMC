@@ -4,8 +4,8 @@ use core::fmt;
 
 /// Everything that can go wrong when encoding or decoding a matrix code.
 ///
-/// Decoders return an `Error` instead of ever returning different data: when a
-/// payload can't be recovered exactly, the call fails.
+/// When a payload can't be recovered and verified (Reed–Solomon decoding plus a
+/// CRC-32 check), decoders return an `Error` rather than unverified data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
