@@ -290,10 +290,12 @@ pub(crate) fn decode_matrix_with_erasures(m: &Matrix, unreliable: &[bool]) -> Re
     }
     let len = u32::from_le_bytes([bytes[3], bytes[4], bytes[5], bytes[6]]) as usize;
     let crc = u32::from_le_bytes([bytes[7], bytes[8], bytes[9], bytes[10]]);
-    let payload = bytes
-        .get(HEADER_LEN..HEADER_LEN + len)
-        .ok_or(Error::Corrupt("payload length out of range"))?
-        .to_vec();
+    // `len` comes from the code: check it against the room left instead of
+    // computing `HEADER_LEN + len`, which can overflow a 32-bit usize.
+    if len > bytes.len() - HEADER_LEN {
+        return Err(Error::Corrupt("payload length out of range"));
+    }
+    let payload = bytes[HEADER_LEN..HEADER_LEN + len].to_vec();
     if crc32(&payload) != crc {
         return Err(Error::ChecksumMismatch);
     }
@@ -333,6 +335,21 @@ mod tests {
         bytes.extend(crc.to_le_bytes());
         bytes.extend(payload);
         build_matrix(Version(5), ecc, &bytes)
+    }
+
+    #[test]
+    fn payload_length_out_of_range_is_rejected() {
+        for len in [u32::MAX, 0x0001_0000, 4000] {
+            let mut bytes = vec![1, 0, 0];
+            bytes.extend(len.to_le_bytes());
+            bytes.extend(0u32.to_le_bytes());
+            let m = build_matrix(Version(5), EccLevel::Medium, &bytes);
+            assert_eq!(
+                decode_matrix(&m),
+                Err(Error::Corrupt("payload length out of range")),
+                "len {len}"
+            );
+        }
     }
 
     #[test]

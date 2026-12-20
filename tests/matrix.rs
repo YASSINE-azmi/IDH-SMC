@@ -37,34 +37,33 @@ proptest! {
 
     #[test]
     fn survives_damage_blobs(seed: u64) {
-        // ECC High, 2 KB payload, three square blobs flipping about 12 % of all modules.
+        // ECC High, 2 KB payload, three square blobs flipping about 12 % of all
+        // modules, kept clear of the format areas (row/column 7f and the edges):
+        // the payload must come back exactly.
         let data: Vec<u8> = (0..2048).map(|i| (i * 31 + seed as usize) as u8).collect();
         let m = Encoder::new().ecc(EccLevel::High).encode_bytes(&data).unwrap();
         let s = m.size();
+        let f = if m.version().number() > 40 { 2 } else { 1 };
         let side = ((s * s) as f64 * 0.04).sqrt() as usize;
+        let (lo, hi) = (7 * f + 1, s - 8 - side);
         let mut blob = Vec::new();
         for k in 0..3usize {
-            let x0 = ((seed as usize >> (8 * k)) % (s - side)).max(1);
-            let y0 = ((seed as usize >> (8 * k + 4)) % (s - side)).max(1);
+            let x0 = lo + (seed as usize >> (10 * k)) % (hi - lo);
+            let y0 = lo + (seed as usize >> (10 * k + 5)) % (hi - lo);
             for y in y0..y0 + side {
                 for x in x0..x0 + side {
                     blob.push((x, y));
                 }
             }
         }
-        let d = decode_matrix(&flip(&m, &blob));
-        if let Ok(d) = d {
-            prop_assert_eq!(d.payload, data);
-        } else {
-            // Blobs hitting both format copies or a fiducial may make the code
-            // unreadable, but it must never decode to different data.
-            let unreadable = matches!(d, Err(Error::Corrupt(_) | Error::TooDamaged { .. }));
-            prop_assert!(unreadable);
-        }
+        blob.sort_unstable();
+        blob.dedup();
+        let d = decode_matrix(&flip(&m, &blob)).unwrap();
+        prop_assert_eq!(d.payload, data);
     }
 
     #[test]
-    fn random_grids_never_panic(v in 1u8..20, seed: u64) {
+    fn random_grids_never_panic(v in prop::sample::select(vec![1u8, 2, 7, 19, 40, 41, 55, 80]), seed: u64) {
         let size = Version::new(v).unwrap().size();
         let mut s = seed | 1;
         let modules = (0..size * size).map(|_| { s ^= s << 13; s ^= s >> 7; s ^= s << 17; s & 1 == 1 }).collect();

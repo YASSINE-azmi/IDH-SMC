@@ -69,7 +69,7 @@ pub(crate) fn reserved_map(v: Version) -> Vec<Reserved> {
     // Fiducials (6f × 6f) plus a light separator f wide on their inner sides.
     let [tl, tr, bl] = FID_IDS[f - 1];
     for (ox, oy, id) in [(0, 0, tl), (s - 6 * f, 0, tr), (0, s - 6 * f, bl)] {
-        let (rx0, ry0) = (ox.min(ox.saturating_sub(f)), oy.min(oy.saturating_sub(f)));
+        let (rx0, ry0) = (ox.saturating_sub(f), oy.saturating_sub(f));
         let (rx1, ry1) = ((ox + 7 * f).min(s), (oy + 7 * f).min(s));
         for y in ry0..ry1 {
             for x in rx0..rx1 {

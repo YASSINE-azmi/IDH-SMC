@@ -32,6 +32,12 @@ impl Matrix {
     /// Draws the matrix as a grayscale image of side
     /// `(size + 2 · quiet_zone) · module_px` pixels.
     ///
+    /// # Panics
+    ///
+    /// Panics if that side, or the image's pixel count, overflows (only with
+    /// extreme options: for example more than 65,535 pixels per side on a
+    /// 32-bit target).
+    ///
     /// # Examples
     ///
     /// ```
@@ -44,8 +50,14 @@ impl Matrix {
     /// ```
     #[must_use]
     pub fn render(&self, o: &RenderOptions) -> OwnedImage {
-        let side = (self.size() as u32 + 2 * o.quiet_zone) * o.module_px;
-        let mut data = vec![o.light; side as usize * side as usize];
+        let side = (self.size() as u32)
+            .checked_add(o.quiet_zone.checked_mul(2).expect("quiet zone too large"))
+            .and_then(|s| s.checked_mul(o.module_px))
+            .expect("rendered side overflows u32");
+        let pixels = (side as usize)
+            .checked_mul(side as usize)
+            .expect("rendered image too large");
+        let mut data = vec![o.light; pixels];
         let q = o.quiet_zone as usize;
         let px = o.module_px as usize;
         for y in 0..self.size() {

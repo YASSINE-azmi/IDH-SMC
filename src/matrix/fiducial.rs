@@ -9,7 +9,8 @@
 /// order top-left, top-right, bottom-left.
 ///
 /// Every identifier differs from every other, and from every rotated or
-/// mirrored copy of any of them (itself included), in at least 3 of 16 cells,
+/// mirrored copy of any of them (itself included, except the identity), in at
+/// least 3 of 16 cells,
 /// so a decoder can tell the corner, the orientation and the tier apart.
 pub(crate) const FID_IDS: [[u16; 3]; 2] = [[0x003F, 0x00F3, 0x015B], [0x0167, 0x017D, 0x019D]];
 

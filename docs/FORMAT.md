@@ -80,7 +80,7 @@ The choice only affects robustness: a decoder reads the mask from the format wor
 | 7 | 4 | CRC-32 (ISO-HDLC) of the payload (little-endian) |
 | 11 | *L* | payload |
 
-**Codeword.** Data bytes pair into symbols big-endian (byte 2*k* is the high byte of symbol *k*). The *P* parity symbols are the Reed–Solomon remainder over GF(2¹⁶) (polynomial x¹⁶ + x¹² + x³ + x + 1, generator ∏ (x − αʲ) for 0 ≤ *j* < *P*, α = 2) with the first data symbol as the highest-degree coefficient; the codeword is the data symbols followed by the parity symbols. Symbol bits are placed most significant bit first along the data order of §6, then the mask of §7 is applied and the format word written.
+**Codeword.** Data bytes pair into symbols big-endian (byte 2*k* is the high byte of symbol *k*). The *P* parity symbols are the Reed–Solomon remainder over GF(2¹⁶) (polynomial x¹⁶ + x¹² + x³ + x + 1, generator ∏ (x − αʲ) for 0 ≤ *j* < *P*, α = 2) with the first data symbol as the highest-degree coefficient. In polynomial form, codeword symbol *i* (0 ≤ *i* < *T*) is the coefficient of x^(*T*−1−*i*): the data symbols followed by the parity symbols, which are the coefficients of the remainder of (data polynomial)·x^*P* divided by the generator, from the highest degree down. The whole codeword polynomial is a multiple of the generator. Symbol bits are placed most significant bit first along the data order of §6, then the mask of §7 is applied and the format word written.
 
 **Encoder version choice.** The smallest version, up to an optional maximum, whose 2·(*T* − *P*) is at least 11 + *L*; or a fixed version if one is requested.
 
