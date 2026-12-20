@@ -5,10 +5,13 @@
 #![cfg_attr(not(test), allow(dead_code))]
 
 mod components;
+mod decode;
 mod fiducials;
 mod threshold;
 
 use crate::{Error, Result};
+
+pub use decode::{Detection, decode_photo};
 
 /// A borrowed, validated grayscale image (one byte per pixel, row-major).
 #[derive(Debug, Clone, Copy)]

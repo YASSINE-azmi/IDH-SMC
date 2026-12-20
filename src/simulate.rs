@@ -25,7 +25,8 @@ pub struct Distortion {
     pub salt_pepper: f32,
     /// Light fall-off across the image, as a fraction of brightness (0–1).
     pub gradient: f32,
-    /// Fraction of the code's area covered by flat blobs, like a finger (0–1).
+    /// Fraction of the code's area covered by flat gray disks, like a finger
+    /// or a sticker (0–1). Disks never cover the three corner markers.
     pub occlusion: f32,
     /// JPEG-like quantization quality (1–100), or `None` for none.
     pub jpeg_quality: Option<u8>,
@@ -75,7 +76,11 @@ struct Rng(u64);
 
 impl Rng {
     fn new(seed: u64) -> Self {
-        Self(seed ^ 0x9E37_79B9_7F4A_7C15 | 1)
+        // splitmix64 so that nearby seeds give unrelated streams.
+        let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        Self((z ^ (z >> 31)) | 1)
     }
     fn next(&mut self) -> u64 {
         self.0 ^= self.0 >> 12;
@@ -141,6 +146,18 @@ pub fn photograph(m: &Matrix, d: &Distortion, seed: u64) -> SimPhoto {
         ..RenderOptions::default()
     });
     let rs = f64::from(rendered.width);
+    let mut rendered = rendered;
+    if d.occlusion > 0.0 {
+        occlude(
+            &mut rendered.data,
+            rendered.width as usize,
+            m,
+            quiet,
+            render_px,
+            d.occlusion,
+            &mut rng,
+        );
+    }
     let side = modules * ppm;
 
     // Where the rendered square's corners land: rotate in plane, tilt about the
@@ -222,43 +239,6 @@ pub fn photograph(m: &Matrix, d: &Distortion, seed: u64) -> SimPhoto {
         }
     }
 
-    // Flat occlusion blobs over the code until the requested area is covered.
-    if d.occlusion > 0.0 {
-        let code_area = (side - 2.0 * q / f64::from(render_px) * ppm)
-            .powi(2)
-            .max(1.0);
-        let target = f64::from(d.occlusion) * code_area;
-        let (minx, maxx) = (
-            dst.iter().map(|p| p.0).fold(f64::MAX, f64::min),
-            dst.iter().map(|p| p.0).fold(f64::MIN, f64::max),
-        );
-        let (miny, maxy) = (
-            dst.iter().map(|p| p.1).fold(f64::MAX, f64::min),
-            dst.iter().map(|p| p.1).fold(f64::MIN, f64::max),
-        );
-        let mut covered = vec![false; w * hgt];
-        let mut area = 0.0;
-        let mut guard = 0;
-        while area < target && guard < 200 {
-            guard += 1;
-            let r = rng.range(0.08, 0.18) * (maxx - minx);
-            let (ox, oy) = (rng.range(minx + r, maxx - r), rng.range(miny + r, maxy - r));
-            let g = rng.range(90.0, 200.0);
-            for y in ((oy - r).max(0.0) as usize)..((oy + r) as usize).min(hgt) {
-                for x in ((ox - r).max(0.0) as usize)..((ox + r) as usize).min(w) {
-                    let (dx, dy) = (x as f64 - ox, y as f64 - oy);
-                    if dx * dx + dy * dy <= r * r {
-                        img[y * w + x] = g + rng.gauss() * 2.0;
-                        if !covered[y * w + x] {
-                            covered[y * w + x] = true;
-                            area += 1.0;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     if d.blur_sigma > 0.0 {
         gaussian_blur(&mut img, w, hgt, f64::from(d.blur_sigma));
     }
@@ -293,6 +273,92 @@ pub fn photograph(m: &Matrix, d: &Distortion, seed: u64) -> SimPhoto {
         height: ch,
         gray,
         corners,
+    }
+}
+
+/// The outcome of one simulated decoding trial.
+#[cfg(feature = "vision")]
+#[derive(Debug, Clone, PartialEq)]
+pub struct TrialOutcome {
+    /// The first code decoded from the photo, if any.
+    pub decoded: Option<crate::Decoded>,
+    /// A decoded code's payload equals `expected`.
+    pub exact: bool,
+}
+
+/// Photographs `m` with `d` and decodes the photo, comparing against the
+/// expected payload (features `simulate` and `vision`).
+///
+/// # Panics
+///
+/// As [`photograph`].
+#[cfg(feature = "vision")]
+#[must_use]
+pub fn trial(m: &Matrix, expected: &[u8], d: &Distortion, seed: u64) -> TrialOutcome {
+    let photo = photograph(m, d, seed);
+    let found = crate::LumaView::new(photo.width, photo.height, &photo.gray)
+        .ok()
+        .and_then(|img| crate::decode_photo(&img).ok())
+        .unwrap_or_default();
+    let exact = found.iter().any(|f| f.decoded.payload == expected);
+    TrialOutcome {
+        decoded: found.into_iter().next().map(|f| f.decoded),
+        exact,
+    }
+}
+
+/// Covers `fraction` of the module grid with flat, uniformly colored disks
+/// (like a finger or a sticker), drawn on the printed code before the
+/// perspective warp. Disks avoid the three corner markers: no reader can find a
+/// code whose marker is covered, so trials measure error correction instead.
+fn occlude(
+    px: &mut [u8],
+    side: usize,
+    m: &Matrix,
+    quiet: u32,
+    render_px: u32,
+    fraction: f32,
+    rng: &mut Rng,
+) {
+    let s = m.size() as f64;
+    let f = if m.version().number() > 40 { 2.0 } else { 1.0 };
+    let unit = f64::from(render_px);
+    let q = f64::from(quiet) * unit;
+    let marker = 7.0 * f + 1.0; // marker + separator + one module margin
+    let target = f64::from(fraction) * (s * unit).powi(2);
+    let mut covered = vec![false; side * side];
+    let mut area = 0.0;
+    for _ in 0..400 {
+        if area >= target {
+            break;
+        }
+        let r = rng.range(0.06, 0.14) * s;
+        let (cx, cy) = (rng.range(r, s - r), rng.range(r, s - r));
+        let hits_marker = [(0.0, 0.0), (s - marker, 0.0), (0.0, s - marker)]
+            .iter()
+            .any(|&(mx, my)| {
+                let nx = cx.clamp(mx, mx + marker);
+                let ny = cy.clamp(my, my + marker);
+                (cx - nx).hypot(cy - ny) < r
+            });
+        if hits_marker {
+            continue;
+        }
+        let g = rng.range(90.0, 200.0);
+        let (pcx, pcy, pr) = (q + cx * unit, q + cy * unit, r * unit);
+        let y0 = (pcy - pr).max(0.0) as usize;
+        let x0 = (pcx - pr).max(0.0) as usize;
+        for y in y0..((pcy + pr) as usize).min(side) {
+            for x in x0..((pcx + pr) as usize).min(side) {
+                if (x as f64 + 0.5 - pcx).hypot(y as f64 + 0.5 - pcy) <= pr {
+                    px[y * side + x] = (g + rng.gauss() * 2.0).clamp(0.0, 255.0) as u8;
+                    if !covered[y * side + x] {
+                        covered[y * side + x] = true;
+                        area += 1.0;
+                    }
+                }
+            }
+        }
     }
 }
 

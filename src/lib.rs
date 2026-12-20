@@ -60,7 +60,7 @@ pub use error::{Error, Result};
 pub use matrix::{Decoded, EccLevel, Encoder, Matrix, PayloadKind, Version, decode_matrix};
 pub use render::RenderOptions;
 #[cfg(feature = "vision")]
-pub use vision::{LumaView, rgb_to_luma};
+pub use vision::{Detection, LumaView, decode_photo, rgb_to_luma};
 
 /// Hooks for this crate's own tests, benchmarks and examples. Not part of the
 /// public API: anything here can change in any release.

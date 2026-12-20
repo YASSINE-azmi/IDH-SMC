@@ -34,7 +34,7 @@ Fifteen format bits (§7) are stored twice. With *r* = 7*f*, copy 0 takes, in bi
 All modules not reserved by §2–§5 carry data, in this order:
 
 1. Complete blocks: divide the grid into 4×4 blocks with top-left corners (4·*bx*, 4·*by*) for 0 ≤ *bx*, *by* < ⌊*S*/4⌋. Walk the block grid in Hilbert order (§9.4, with *k* = log₂ of the smallest power of two ≥ ⌊*S*/4⌋, skipping blocks outside the grid). Each block whose 16 modules are all unreserved contributes them row by row, left to right.
-2. Leftovers: every remaining unreserved module, row by row, left to right.
+2. Leftovers: every remaining unreserved module, in the order of a Hilbert walk of the module grid (§9.4, with *k* = log₂ of the smallest power of two ≥ *S*, skipping positions outside the grid).
 
 Data bit *j* goes to the *j*-th module of this order; the codeword's 16-bit symbols fill the order symbol by symbol (§8), so each symbol in a complete block occupies exactly that block.
 

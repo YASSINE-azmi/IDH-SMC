@@ -159,11 +159,14 @@ pub(crate) fn data_positions(v: Version) -> Vec<(usize, usize)> {
             out.extend(cells);
         }
     }
-    for y in 0..s {
-        for x in 0..s {
-            if free(x, y) && !used[y * s + x] {
-                out.push((x, y));
-            }
+    // Leftovers follow a Hilbert walk of the module grid, so each leftover
+    // symbol is spatially compact too.
+    let km = s.next_power_of_two().trailing_zeros();
+    for d in 0..1u64 << (2 * km) {
+        let (x, y) = hilbert_point(km, d);
+        let (x, y) = (x as usize, y as usize);
+        if x < s && y < s && free(x, y) && !used[y * s + x] {
+            out.push((x, y));
         }
     }
     out

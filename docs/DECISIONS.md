@@ -79,3 +79,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** fiducial candidates are 4-connected dark components with a quadrilateral fitted from extreme points (instead of tracing contours with the Suzuki–Abe algorithm named in Section 5.1), and homographies are fitted by normalized least squares with h₃₃ = 1 inside RANSAC (equation 41) instead of an SVD from a linear-algebra library.
 
 **Rationale:** a marker's border and dark inner cells form one component whose outline is the quadrilateral the decoder needs, so components give the same candidates with much less code. The normalized least-squares solve is numerically sound for the well-conditioned point sets this decoder sees. Together they keep the crate free of runtime dependencies, which keeps it small and easy to build for WebAssembly.
+
+## D14 — Leftover modules in Hilbert order (2026-12-20)
+
+**Decision:** data modules outside complete 4×4 blocks are placed along a Hilbert walk of the module grid, not row by row.
+
+**Rationale:** a 16-bit symbol placed row by row across leftovers can stretch over many modules of one row, so a single occluder or smudge damages more symbols than it needs to. Along a Hilbert walk each leftover symbol stays compact. In simulated trials with flat occluders on a version 20 code at the Medium level, the share of photos decoded rose from 22 to 29 of 30 at 5 % occlusion and from 4 to 12 of 30 at 8 %; the stronger levels were unchanged.

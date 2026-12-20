@@ -10,6 +10,8 @@ pub(crate) mod format_info;
 pub(crate) mod layout;
 pub(crate) mod mask;
 
+#[cfg(feature = "vision")]
+pub(crate) use codec::decode_matrix_with_erasures;
 pub use codec::{Decoded, Encoder, PayloadKind, decode_matrix};
 pub use format_info::EccLevel;
 

@@ -1,8 +1,8 @@
-empty v1 8939bb87
-hello v1 a19c4c06
-1kb-low v21 0934cc30
-1kb-medium v24 93530b04
-1kb-quartile v27 e3f19202
-1kb-high v33 84227e89
-image-32x32-rgb v33 10d508a0
-version-60 v60 5a19bf3e
+empty v1 ab3bfc6c
+hello v1 049b93a9
+1kb-low v21 17e163a9
+1kb-medium v24 d877659b
+1kb-quartile v27 98cd90b8
+1kb-high v33 859e7b4a
+image-32x32-rgb v33 14061125
+version-60 v60 98328f78

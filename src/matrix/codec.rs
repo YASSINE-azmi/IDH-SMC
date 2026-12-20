@@ -257,6 +257,10 @@ pub fn decode_matrix(m: &Matrix) -> Result<Decoded> {
 pub(crate) fn decode_matrix_with_erasures(m: &Matrix, unreliable: &[bool]) -> Result<Decoded> {
     let v = m.version;
     let s = v.size();
+    debug_assert!(
+        unreliable.is_empty() || unreliable.len() == s * s,
+        "one flag per module"
+    );
     let info = read_format(m)?;
     let budget = Budget::new(v, info.ecc);
     let positions = data_positions(v);
