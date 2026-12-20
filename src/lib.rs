@@ -45,6 +45,7 @@ mod crc;
 mod error;
 mod gf;
 pub mod image;
+mod rs;
 pub mod scan;
 mod wavelet;
 

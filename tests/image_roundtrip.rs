@@ -74,7 +74,7 @@ proptest! {
 }
 
 #[test]
-fn tiny_header_claiming_a_huge_image_is_rejected_fast() {
+fn tiny_header_claiming_a_huge_image_is_rejected_before_decoding() {
     // A valid header for a 4096 x 4096 RGB image with no coefficient data.
     let img = random_image(1, 1, true, 3);
     let mut packed = compress(&img.view()).unwrap();
@@ -162,4 +162,28 @@ fn tiny_image_bytes_are_pinned() {
         "494448490102000200010000021a255f470060ff7d98b6521eac67b13277bcb0"
     );
     assert_eq!(decompress(&packed).unwrap().data, pixels);
+}
+
+#[test]
+fn size_guard_boundary_is_exact() {
+    // 64 x 64 gray = 4096 samples needs at least ceil(4096 / 1024) = 4 stream bytes.
+    let img = random_image(1, 1, false, 5);
+    let mut header = compress(&img.view()).unwrap();
+    header.truncate(17);
+    header[5..9].copy_from_slice(&[64, 0, 64, 0]);
+    header[11] = 0; // no wavelet levels, so the level check passes
+    let guard = |stream_len: usize| {
+        let mut p = header.clone();
+        p.extend(vec![0u8; stream_len]);
+        decompress(&p)
+    };
+    assert!(matches!(
+        guard(3),
+        Err(Error::Corrupt("image size too large for its data"))
+    ));
+    // Exactly at the bound the guard lets it through; decoding then fails later.
+    assert!(!matches!(
+        guard(4),
+        Err(Error::Corrupt("image size too large for its data"))
+    ));
 }
