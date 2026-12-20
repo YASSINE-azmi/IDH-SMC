@@ -46,11 +46,11 @@ fn bands(width: usize, height: usize, levels: u8) -> Vec<Band> {
     }];
     for (level, &(w, h)) in sizes.iter().enumerate().rev() {
         let (nl, nlh) = (w.div_ceil(2), h.div_ceil(2));
-        let bucket = usize::from(level > 0);
+        let coarser = usize::from(level > 0);
         let candidates = [
-            (nl, 0, w - nl, nlh, bucket),
-            (0, nlh, nl, h - nlh, 2 + bucket),
-            (nl, nlh, w - nl, h - nlh, 4 + bucket),
+            (nl, 0, w - nl, nlh, coarser),
+            (0, nlh, nl, h - nlh, 2 + coarser),
+            (nl, nlh, w - nl, h - nlh, 4 + coarser),
         ];
         for (x0, y0, bw, bh, kind) in candidates {
             if bw > 0 && bh > 0 {

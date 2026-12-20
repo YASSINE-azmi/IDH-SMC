@@ -206,7 +206,9 @@ pub(crate) fn compress_with(
 pub fn decompress(data: &[u8]) -> Result<OwnedImage> {
     let (hd, stream) = Header::parse(data)?;
     let (w, h) = (hd.width as usize, hd.height as usize);
-    if w * h * hd.channels.count() > MAX_COEFFICIENTS_PER_BYTE * stream.len() {
+    // Divide rather than multiply: `1024 * stream.len()` would overflow a 32-bit
+    // usize (wasm32) once the stream reaches 4 MiB. `w * h * 3` fits (≤ 50.3 M).
+    if stream.len() < (w * h * hd.channels.count()).div_ceil(MAX_COEFFICIENTS_PER_BYTE) {
         return Err(Error::Corrupt("image size too large for its data"));
     }
     let mut dec = ArithDecoder::new(stream);

@@ -36,7 +36,7 @@ An image payload is a 17-byte header followed by one arithmetic-coded stream. Mu
 | 12 | 1 | scan order: `0` raster, `1` Morton, `2` Hilbert |
 | 13 | 4 | CRC-32 (ISO-HDLC: reflected polynomial `0xEDB88320`, initial value and final XOR `0xFFFFFFFF`) of the original pixel bytes |
 
-A decoder rejects a header with any other value. It also rejects a payload whose sample count *W*·*H*·channels exceeds 1024 × (payload length − 17): a valid stream costs at least about 0.011 bit per coefficient, so such a claim can't be genuine.
+A decoder rejects a header with any other value. It also rejects a payload whose coefficient stream is shorter than ⌈*W*·*H*·channels / 1024⌉ bytes (that is, more than 1024 samples per stream byte): a valid stream costs at least about 0.011 bit per coefficient, so such a claim can't be genuine.
 
 ### 9.2 Planes
 
@@ -52,7 +52,7 @@ One-dimensional forward transform of a sequence *x* of length *n* ≥ 2 (a seque
 - update, for 0 ≤ i < *n*ₗ: s[i] = x[2i] + ⌊(d[i−1] + d[i] + 2) / 4⌋, where d[−1] means d[0] and d[i] for i ≥ *n*ₕ means d[*n*ₕ−1];
 - the output is s[0..*n*ₗ] followed by d[0..*n*ₕ].
 
-The inverse undoes the update, then the predict, with the same rules. Arithmetic is 32-bit two's complement with wrap-around (valid images never wrap).
+The inverse undoes the update, then the predict, with the same rules. The 2D inverse runs the rounds in reverse (coarsest first) and, within a round, inverts the columns first and then the rows; lifting with floor division does not commute, so this order is required. Arithmetic is 32-bit two's complement with wrap-around (valid images never wrap).
 
 Level rule (used by the encoder): start from (w, h) = (*W*, *H*); while w > 8 or h > 8, and fewer than 6 levels have been counted, set w = ⌈w/2⌉, h = ⌈h/2⌉ and count one level.
 
@@ -67,7 +67,19 @@ Subbands are coded coarsest first: the final low-low band (top-left, size of the
 Empty bands are skipped. Positions inside a band are band-local (x, y) and visited in the header's scan order:
 
 - **raster:** row by row, left to right;
-- **Morton** and **Hilbert:** let *k* = log₂ of the smallest power of two ≥ max(band width, band height, 1); walk d = 0 … 4ᵏ − 1 and skip positions outside the band. Morton takes x from the even bits of d and y from the odd bits. Hilbert maps d to (x, y) with the inverse of the paper's Algorithm 1 on a 2ᵏ × 2ᵏ grid (the base case visits (0,0), (0,1), (1,1), (1,0)); the crate exposes it as `scan::hilbert_point`.
+- **Morton** and **Hilbert:** let *k* = log₂ of the smallest power of two ≥ max(band width, band height, 1); walk d = 0 … 4ᵏ − 1 and skip positions outside the band. Morton takes x from the even bits of d and y from the odd bits. Hilbert maps d to (x, y) with the inverse of the paper's Algorithm 1 on a 2ᵏ × 2ᵏ grid (the base case visits (0,0), (0,1), (1,1), (1,0)); the crate exposes it as `scan::hilbert_point`. Exactly:
+
+  ```text
+  x = 0; y = 0; t = d
+  for s = 1, 2, 4, …, 2^(k−1):
+      rx = 1 & (t >> 1)
+      ry = 1 & (t XOR rx)
+      if ry = 0:
+          if rx = 1: x = s − 1 − x; y = s − 1 − y
+          swap x and y
+      x = x + s·rx; y = y + s·ry
+      t = t >> 2
+  ```
 
 ### 9.5 Coefficients and contexts
 
