@@ -7,3 +7,4 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - Crate skeleton: error type, `Point`, crate documentation, licenses and CI.
+- Math core: GF(2¹⁶) arithmetic, Hilbert/Morton/raster scan orders (`scan::hilbert_index`, `scan::hilbert_point`), CDF 5/3 integer lifting wavelet, reversible color transform.

@@ -8,7 +8,7 @@ Deterministic high-density matrix codes for Rust: store bytes, or a small full-c
 
 ## Goals
 
-- **Exact round trips:** a decoder returns the original bytes, bit for bit, or an error.
+- **Verified round trips:** decoded payloads are checked by Reed–Solomon decoding and a CRC-32; a payload that can't be recovered and verified is an error.
 - **Integer-only coding pipeline:** identical output on every platform, including `wasm32`.
 - **Offline by design:** no network access and no external databases.
 - **Measured, reproducible numbers:** every published figure comes from this implementation (see [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)).

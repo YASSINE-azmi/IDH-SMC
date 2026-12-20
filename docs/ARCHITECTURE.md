@@ -5,7 +5,7 @@
 | Layer | Module | Status |
 |---|---|---|
 | Errors and shared types | `error`, `Point` | done |
-| Finite-field arithmetic, scan orders, wavelet, color transform | `gf`, `scan`, `wavelet`, `color` | planned |
+| Finite-field arithmetic, scan orders, wavelet, color transform | `gf`, `scan`, `wavelet`, `color` | done |
 | Lossless image codec | `image` | planned |
 | Error correction | `rs`, `crc` | planned |
 | Matrix codec and rendering | `matrix`, `render` | planned |
@@ -16,9 +16,14 @@
 
 ```text
 encode:  bytes or image → image codec → header + CRC-32 → Reed–Solomon → placement → mask → Matrix → render
-decode:  photo → vision → Matrix → unmask → Reed–Solomon → header + CRC-32 check → bytes or image
+decode:  photo → vision → Matrix → unmask → read placement → Reed–Solomon → header + CRC-32 check → bytes or image
 ```
 
 ## Current state
 
-The crate skeleton: the `Error` type, the `Point` type and the crate documentation.
+The crate skeleton (`Error`, `Point`) and the math core:
+
+- `gf`: GF(2¹⁶) arithmetic through heap-allocated log/antilog tables (polynomial `0x1100B`).
+- `scan` (public): Hilbert index/point functions; crate-internal raster, Morton and Hilbert scan orders over any grid size.
+- `wavelet`: CDF 5/3 integer lifting in 1D and 2D for any size, exactly reversible.
+- `color`: the reversible color transform.
