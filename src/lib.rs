@@ -49,6 +49,8 @@ mod matrix;
 mod render;
 mod rs;
 pub mod scan;
+#[cfg(feature = "simulate")]
+pub mod simulate;
 mod wavelet;
 
 pub use error::{Error, Result};
