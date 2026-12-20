@@ -51,7 +51,7 @@ pub mod scan;
 mod wavelet;
 
 pub use error::{Error, Result};
-pub use matrix::{EccLevel, Matrix, Version};
+pub use matrix::{Decoded, EccLevel, Encoder, Matrix, PayloadKind, Version, decode_matrix};
 
 /// Hooks for this crate's own tests, benchmarks and examples. Not part of the
 /// public API: anything here can change in any release.

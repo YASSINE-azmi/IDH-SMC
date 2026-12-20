@@ -14,6 +14,7 @@
 pub(crate) const FID_IDS: [[u16; 3]; 2] = [[0x003F, 0x00F3, 0x015B], [0x0167, 0x017D, 0x019D]];
 
 /// The eight rotations and reflections of a 4×4 identifier (index 0 = itself).
+#[cfg_attr(not(test), allow(dead_code))] // used by photo decoding
 pub(crate) fn symmetries(id: u16) -> [u16; 8] {
     let cell = |v: u16, r: usize, c: usize| (v >> (r * 4 + c)) & 1;
     let build = |f: &dyn Fn(usize, usize) -> u16| {

@@ -67,6 +67,26 @@ The choice only affects robustness: a decoder reads the mask from the format wor
 
 ## 8. Header and payload
 
+**Symbol budget.** A version holds *B* data modules (§6) and *T* = ⌊*B* / 16⌋ symbols of 16 bits. At an error-correction level with parity share *q* % (§7), the codeword has *P* = ⌊(*T*·*q* + 50) / 100⌋ parity symbols and *T* − *P* data symbols, so it carries 2·(*T* − *P*) data bytes. The *B* − 16·*T* modules left over at the end of the data order are 0 before masking.
+
+**Data bytes.** An 11-byte header, then the payload, then zero bytes up to 2·(*T* − *P*):
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 1 | format version, `1` |
+| 1 | 1 | payload kind: `0` bytes, `1` image (§9) |
+| 2 | 1 | flags, reserved: must be `0` |
+| 3 | 4 | payload length *L* in bytes (little-endian) |
+| 7 | 4 | CRC-32 (ISO-HDLC) of the payload (little-endian) |
+| 11 | *L* | payload |
+
+**Codeword.** Data bytes pair into symbols big-endian (byte 2*k* is the high byte of symbol *k*). The *P* parity symbols are the Reed–Solomon remainder over GF(2¹⁶) (polynomial x¹⁶ + x¹² + x³ + x + 1, generator ∏ (x − αʲ) for 0 ≤ *j* < *P*, α = 2) with the first data symbol as the highest-degree coefficient; the codeword is the data symbols followed by the parity symbols. Symbol bits are placed most significant bit first along the data order of §6, then the mask of §7 is applied and the format word written.
+
+**Encoder version choice.** The smallest version, up to an optional maximum, whose 2·(*T* − *P*) is at least 11 + *L*; or a fixed version if one is requested.
+
+**Decoding.** Read the format word (§7), read and unmask the data modules, rebuild the *T* symbols, correct them with errors-and-erasures Reed–Solomon decoding (a symbol is an erasure when any of its modules was unreadable), then check the header: format version 1, a known kind, flags 0, *L* ≤ 2·(*T* − *P*) − 11, and the CRC-32. Any failure rejects the code.
+
+
 ## 9. Image payload
 
 An image payload is a 17-byte header followed by one arithmetic-coded stream. Multi-byte integers are little-endian. This section is self-contained: a decoder can be written from it alone.

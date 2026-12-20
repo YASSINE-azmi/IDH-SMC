@@ -4,21 +4,20 @@
 //! every version — fiducials, timing tracks, format information, alignment
 //! marks and the order of data modules — is specified in `docs/FORMAT.md`.
 
-// The layout is used by the encoder and decoder; until they land, only tests use it.
-#![cfg_attr(not(test), allow(dead_code))]
-
+mod codec;
 pub(crate) mod fiducial;
 pub(crate) mod format_info;
 pub(crate) mod layout;
 pub(crate) mod mask;
 
+pub use codec::{Decoded, Encoder, PayloadKind, decode_matrix};
 pub use format_info::EccLevel;
 
 use crate::{Error, Result, VERSION_MAX};
 
 /// A matrix version: 1 (21 × 21 modules) to 80 (337 × 337 modules).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Version(u8);
+pub struct Version(pub(crate) u8);
 
 impl Version {
     /// The version with number `v`.
@@ -69,8 +68,8 @@ impl Version {
 /// A square grid of modules; `true` is dark.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Matrix {
-    version: Version,
-    modules: Vec<bool>,
+    pub(crate) version: Version,
+    pub(crate) modules: Vec<bool>,
 }
 
 impl Matrix {

@@ -41,7 +41,7 @@ fn generator(parity: usize) -> Vec<u16> {
 /// Panics if `data.len() + parity` exceeds 65,535 symbols.
 pub(crate) fn rs_encode(data: &[u16], parity: usize) -> Vec<u16> {
     assert!(
-        data.len() + parity <= MAX_CODEWORD,
+        parity <= MAX_CODEWORD.saturating_sub(data.len()),
         "codeword longer than 65,535 symbols"
     );
     if parity == 0 {

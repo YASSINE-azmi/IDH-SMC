@@ -62,11 +62,7 @@ pub(crate) fn mul_with(t: &Tables, a: u16, b: u16) -> u16 {
 
 /// Multiplies two field elements.
 pub(crate) fn mul(a: u16, b: u16) -> u16 {
-    if a == 0 || b == 0 {
-        return 0;
-    }
-    let t = tables();
-    t.exp[usize::from(t.log[usize::from(a)]) + usize::from(t.log[usize::from(b)])]
+    mul_with(tables(), a, b)
 }
 
 /// Divides `a` by `b`.

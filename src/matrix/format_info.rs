@@ -71,7 +71,7 @@ impl FormatInfo {
 }
 
 /// The 15-bit format word: 5 data bits (ECC level, mask) and 10 BCH check bits,
-/// `XORed` with `0x5412`.
+/// combined by exclusive or with `0x5412`.
 pub(crate) fn encode_format(info: FormatInfo) -> u16 {
     let data = info.data_bits();
     let mut rem = data << 10;
