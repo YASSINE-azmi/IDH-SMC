@@ -39,6 +39,7 @@
     clippy::doc_markdown
 )]
 
+mod color;
 mod error;
 mod gf;
 pub mod scan;
