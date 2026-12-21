@@ -110,3 +110,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** the version 10 robustness gates carry a 120-byte payload, and the real-photo kit picks the largest portrait that fits each page's level and version limit (64, 56 or 48 pixels square, then grayscale), recording the choice next to the expected payload hash.
 
 **Rationale:** a version 10 code holds 255 bytes at the Medium level and 131 at High, so one 120-byte payload runs unchanged through every level. A typical 64 × 64 color portrait compresses to about 7.9 KB, more than version 65 holds at Medium (6,812 bytes), so a fixed portrait size would make the kit fail for ordinary photos rather than test the decoder.
+
+## D19 — Real-photo fixtures after the browser demo (2026-12-21)
+
+**Decision:** the regression fixtures made from phone photos of the printed test kit are added after the browser demo instead of before it. They remain a requirement for the first crates.io release.
+
+**Rationale:** the photos need printed pages, and printing was not possible when the demo work was ready to start. The demo does not change the decoder, so building it first loses nothing, and every robustness claim in the release still rests on both the synthetic gates and the real photos.
