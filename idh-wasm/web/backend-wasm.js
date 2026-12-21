@@ -21,8 +21,12 @@ export function createWasmBackend() {
         p.onProgress?.(data.progress);
       } else {
         pending.delete(data.id);
-        if ('error' in data) p.reject(new Error(data.error));
-        else p.resolve(data.result);
+        if ('error' in data) {
+          p.reject(new Error(data.error));
+          if (data.fatal) restart();
+        } else {
+          p.resolve(data.result);
+        }
       }
     };
     worker.onerror = (e) => {

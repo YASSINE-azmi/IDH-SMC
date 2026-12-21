@@ -9,6 +9,7 @@ const ready = init();
 /** Runs a sweep as a loop of lab runs, reporting each finished point. */
 function sweep({ params, param, range, steps, trials }, id) {
   const [lo, hi] = range;
+  steps = Math.min(Math.max(Math.trunc(steps) || 1, 1), 20);
   const points = [];
   let cap = trials;
   for (let i = 0; i < steps; i++) {
@@ -55,6 +56,7 @@ self.onmessage = async ({ data: { id, op, args } }) => {
     }
     postMessage({ id, result });
   } catch (e) {
-    postMessage({ id, error: String(e?.message ?? e) });
+    // A trap (out of memory, a panic) can leave the module unusable: ask for a fresh worker.
+    postMessage({ id, error: String(e?.message ?? e), fatal: e instanceof WebAssembly.RuntimeError });
   }
 };

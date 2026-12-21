@@ -35,10 +35,14 @@ pub fn lab_run(params_json: &str) -> Result<String, JsError> {
 ///
 /// Malformed JSON, invalid input, or input too large for the version.
 #[wasm_bindgen]
-pub fn encode(input_json: &str, version: u8, ecc: &str) -> Result<String, JsError> {
+pub fn encode(input_json: &str, version: u32, ecc: &str) -> Result<String, JsError> {
     let input: core::LabInput =
         serde_json::from_str(input_json).map_err(|e| JsError::new(&e.to_string()))?;
-    let version = (version != 0).then_some(version);
+    // u32, not u8: wasm-bindgen would wrap a typed 300 into a valid version.
+    let version = match version {
+        0 => None,
+        v => Some(u8::try_from(v).map_err(|_| JsError::new("version must be between 1 and 80"))?),
+    };
     to_json(&core::encode(&input, version, ecc).map_err(|e| JsError::new(&e))?)
 }
 

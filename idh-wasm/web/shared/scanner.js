@@ -59,6 +59,7 @@ export function mountScanner(root, { decodeFrame, decodeFiles }) {
 
   function showResults(reports, source) {
     if (reports.length === 0) {
+      results.replaceChildren();
       status.textContent = `No code found in ${source}.`;
       return;
     }
@@ -114,16 +115,17 @@ export function mountScanner(root, { decodeFrame, decodeFiles }) {
       camStatus.textContent = NO_CAMERA;
       return;
     }
+    startBtn.disabled = true; // before the await, so a second click can't open a second stream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
+      video.srcObject = stream;
+      video.hidden = false;
+      await video.play();
     } catch {
+      stop();
       camStatus.textContent = NO_CAMERA;
       return;
     }
-    video.srcObject = stream;
-    video.hidden = false;
-    await video.play();
-    startBtn.disabled = true;
     stopBtn.disabled = false;
     camStatus.textContent = 'Point the camera at a code…';
     timer = setInterval(grab, 250); // about 4 frames a second

@@ -82,6 +82,12 @@ impl Default for DistortionJson {
     }
 }
 
+/// Side of the photo `simulate::photograph` makes without a canvas: the code
+/// plus its 4-module quiet zone, with 60 % margin and 16 px.
+fn photo_side(code_side: usize, px_per_module: f32) -> f32 {
+    ((code_side as f32 + 8.0) * px_per_module * 1.6).ceil() + 16.0
+}
+
 impl DistortionJson {
     /// Checks every field against the range the simulator handles, so input
     /// from the page can't make it panic or allocate a huge photo.
@@ -105,7 +111,7 @@ impl DistortionJson {
         if self.jpeg_quality.is_some_and(|q| !(1..=100).contains(&q)) {
             return Err("jpeg_quality must be between 1 and 100".into());
         }
-        if self.px_per_module * (code_side as f32 + 8.0) > MAX_PHOTO_SIDE {
+        if photo_side(code_side, self.px_per_module) > MAX_PHOTO_SIDE {
             return Err(format!(
                 "px_per_module too large for this version (photo side over {MAX_PHOTO_SIDE} px)"
             ));
@@ -592,6 +598,29 @@ mod tests {
             lab_run(&p.unwrap()).is_err(),
             "pixel data shorter than w × h × 3"
         );
+    }
+
+    #[test]
+    fn largest_accepted_photo_stays_under_the_cap() {
+        let m = Encoder::new()
+            .version(Version::new(80).unwrap())
+            .encode_bytes(b"x")
+            .unwrap();
+        let mut ppm = 20.0_f32;
+        while photo_side(m.size(), ppm) > MAX_PHOTO_SIDE {
+            ppm -= 0.25;
+        }
+        let d = DistortionJson {
+            px_per_module: ppm,
+            ..DistortionJson::default()
+        };
+        let photo = photograph(&m, &d.to_distortion(m.size()).unwrap(), 0);
+        assert!(photo.width as f32 <= MAX_PHOTO_SIDE && photo.height as f32 <= MAX_PHOTO_SIDE);
+        let over = DistortionJson {
+            px_per_module: ppm + 0.25,
+            ..d
+        };
+        assert!(over.to_distortion(m.size()).is_err());
     }
 
     #[test]

@@ -29,6 +29,18 @@ fn resolve(root: &Path, url: &str) -> Option<PathBuf> {
     if !rel.components().all(|c| matches!(c, Component::Normal(_))) {
         return None;
     }
+    // Windows device names (CON, NUL, COM1…) would open a device, not a file.
+    let reserved = |s: &str| {
+        let stem = s.split('.').next().unwrap_or("").to_ascii_uppercase();
+        matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+            || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")))
+    };
+    if rel
+        .components()
+        .any(|c| reserved(&c.as_os_str().to_string_lossy()))
+    {
+        return None;
+    }
     let full = root.join(rel);
     if full.is_dir() {
         Some(full.join("index.html"))
@@ -74,6 +86,9 @@ mod tests {
             Some(root.join("%2e%2e/x")),
             "never URL-decoded"
         );
+        assert_eq!(resolve(root, "/CON"), None);
+        assert_eq!(resolve(root, "/shared/nul.js"), None);
+        assert_eq!(resolve(root, "/console.js"), Some(root.join("console.js")));
         #[cfg(windows)]
         assert_eq!(resolve(root, "/C:/x"), None);
     }
