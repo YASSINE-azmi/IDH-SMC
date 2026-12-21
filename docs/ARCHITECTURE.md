@@ -42,3 +42,12 @@ The crate skeleton (`Error`, `Point`) and the math core:
   - `decode`: a 2×2 pyramid searched where the long side is 800–3200 px, full-resolution re-detection around each marker, a 3×3 majority pass when specks break markers, triple grouping by geometry, version estimate from marker spacing, RANSAC homography over the marker corners refined by a progressive alignment-mark search, per-cell homographies, region binarization, a 3×3 vote per module, and erasures for weak, disputed or covered modules before Reed–Solomon.
 
 Robustness is enforced by `tests/vision_gating.rs` and reported by `tests/vision_report.rs` (see `BENCHMARKS.md`). `examples/real_photo_kit.rs` prints pages for checks against real phone photos.
+
+## Browser demo (`idh-wasm`, not published)
+
+A workspace member that runs the crate in a browser, with no server and no network:
+
+- `idh-wasm/src/core.rs`: plain Rust, tested natively — `lab_run` (encode, simulate a photo, decode, compare SHA-256 hashes; every page value is range-checked so the simulator cannot panic or build a photo over 4000 px), `decode_gray`, `encode`, `sweep_cap`, `bench`.
+- `idh-wasm/src/lib.rs`: `wasm_bindgen` wrappers that pass JSON strings and byte arrays.
+- `idh-wasm/web/`: the page (Encode, Lab, Scan and Benchmark tabs), a module Web Worker that runs the WebAssembly, and `shared/lab.js` and `shared/scanner.js`, which talk to any backend with the JSON shapes in `shared/README.md`.
+- `idh-wasm/examples/serve.rs`: a local file server on `127.0.0.1:8088` for development; `bench_native.rs` runs the browser benchmark natively.

@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 use web_time::Instant;
 
 /// Largest simulated photo side, in pixels, the lab accepts.
-const MAX_PHOTO_SIDE: f32 = 4000.0;
+const MAX_PHOTO_SIDE: f64 = 4000.0;
 /// Largest photo returned to the page, so the lab canvas stays light.
 const PREVIEW_MAX: (u32, u32) = (1600, 1200);
 
@@ -84,8 +84,9 @@ impl Default for DistortionJson {
 
 /// Side of the photo `simulate::photograph` makes without a canvas: the code
 /// plus its 4-module quiet zone, with 60 % margin and 16 px.
-fn photo_side(code_side: usize, px_per_module: f32) -> f32 {
-    ((code_side as f32 + 8.0) * px_per_module * 1.6).ceil() + 16.0
+/// Computed in f64, as the simulator does, so the two agree to the pixel.
+fn photo_side(code_side: usize, px_per_module: f32) -> f64 {
+    ((code_side as f64 + 8.0) * f64::from(px_per_module) * 1.6).ceil() + 16.0
 }
 
 impl DistortionJson {
@@ -615,12 +616,34 @@ mod tests {
             ..DistortionJson::default()
         };
         let photo = photograph(&m, &d.to_distortion(m.size()).unwrap(), 0);
-        assert!(photo.width as f32 <= MAX_PHOTO_SIDE && photo.height as f32 <= MAX_PHOTO_SIDE);
+        assert!(
+            f64::from(photo.width) <= MAX_PHOTO_SIDE && f64::from(photo.height) <= MAX_PHOTO_SIDE
+        );
         let over = DistortionJson {
             px_per_module: ppm + 0.25,
             ..d
         };
         assert!(over.to_distortion(m.size()).is_err());
+    }
+
+    #[test]
+    fn photo_side_matches_the_simulator() {
+        // Off-grid values included: f32 math once disagreed by 1 px at V25, 19.92 px/module.
+        for (v, ppm) in [(1, 6.0), (25, 19.92), (25, 7.37), (40, 3.3), (80, 1.0)] {
+            let m = Encoder::new()
+                .version(Version::new(v).unwrap())
+                .encode_bytes(b"x")
+                .unwrap();
+            let d = Distortion {
+                px_per_module: ppm,
+                ..Distortion::default()
+            };
+            assert_eq!(
+                f64::from(photograph(&m, &d, 0).width),
+                photo_side(m.size(), ppm),
+                "v{v} ppm {ppm}"
+            );
+        }
     }
 
     #[test]
