@@ -27,6 +27,21 @@ pub fn lab_run(params_json: &str) -> Result<String, JsError> {
     to_json(&core::lab_run(&p).map_err(|e| JsError::new(&e))?)
 }
 
+/// Encodes and renders a code. `input_json` is a `LabParams` input object;
+/// `version` 0 picks the smallest version that fits. Returns an
+/// `EncodeReport` JSON string.
+///
+/// # Errors
+///
+/// Malformed JSON, invalid input, or input too large for the version.
+#[wasm_bindgen]
+pub fn encode(input_json: &str, version: u8, ecc: &str) -> Result<String, JsError> {
+    let input: core::LabInput =
+        serde_json::from_str(input_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let version = (version != 0).then_some(version);
+    to_json(&core::encode(&input, version, ecc).map_err(|e| JsError::new(&e))?)
+}
+
 /// Decodes every code in an 8-bit grayscale photo and returns a JSON array of
 /// `DecodeReport`.
 ///

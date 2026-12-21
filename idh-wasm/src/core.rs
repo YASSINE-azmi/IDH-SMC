@@ -7,7 +7,8 @@ use base64::engine::general_purpose::STANDARD as B64;
 use idh_smc::image::{Channels, ImageView, decompress};
 use idh_smc::simulate::{Distortion, photograph};
 use idh_smc::{
-    Decoded, EccLevel, Encoder, LumaView, Matrix, PayloadKind, Version, decode_matrix, decode_photo,
+    Decoded, EccLevel, Encoder, LumaView, Matrix, PayloadKind, RenderOptions, Version,
+    decode_matrix, decode_photo,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -313,6 +314,66 @@ fn preview(w: u32, h: u32, gray: &[u8]) -> GrayJson {
     }
 }
 
+/// Encodes the input; returns the code and the content it must decode back to.
+fn encode_input(
+    input: &LabInput,
+    version: Option<u8>,
+    ecc: EccLevel,
+) -> Result<(Matrix, Vec<u8>), String> {
+    let mut enc = Encoder::new().ecc(ecc);
+    if let Some(v) = version {
+        enc = enc.version(Version::new(v).map_err(|e| e.to_string())?);
+    }
+    match input {
+        LabInput::Bytes { bytes_b64 } => {
+            let bytes = B64.decode(bytes_b64).map_err(|e| e.to_string())?;
+            Ok((enc.encode_bytes(&bytes).map_err(|e| e.to_string())?, bytes))
+        }
+        LabInput::Rgb { rgb } => {
+            let data = B64.decode(&rgb.data_b64).map_err(|e| e.to_string())?;
+            let view = ImageView::rgb8(rgb.w, rgb.h, &data).map_err(|e| e.to_string())?;
+            Ok((enc.encode_image(&view).map_err(|e| e.to_string())?, data))
+        }
+    }
+}
+
+/// A rendered code, ready to draw or save.
+#[derive(Debug, Clone, Serialize)]
+pub struct EncodeReport {
+    /// Code version.
+    pub version: u8,
+    /// Error-correction level.
+    pub ecc: String,
+    /// Modules per side.
+    pub modules: usize,
+    /// The rendered code: 4 pixels per module and a 4-module quiet zone.
+    pub image: GrayJson,
+}
+
+/// Encodes and renders the input, for display and download.
+///
+/// # Errors
+///
+/// As [`lab_run`], without the distortion checks.
+pub fn encode(input: &LabInput, version: Option<u8>, ecc: &str) -> Result<EncodeReport, String> {
+    let ecc = parse_ecc(ecc)?;
+    let (m, _) = encode_input(input, version, ecc)?;
+    let pic = m.render(&RenderOptions {
+        module_px: 4,
+        ..RenderOptions::default()
+    });
+    Ok(EncodeReport {
+        version: m.version().number(),
+        ecc: ecc_letter(ecc),
+        modules: m.size(),
+        image: GrayJson {
+            width: pic.width,
+            height: pic.height,
+            gray_b64: B64.encode(&pic.data),
+        },
+    })
+}
+
 /// Encodes the input, photographs the code with the requested damage and
 /// decodes the photo.
 ///
@@ -326,23 +387,8 @@ fn preview(w: u32, h: u32, gray: &[u8]) -> GrayJson {
 /// range) or an input too large for the chosen version.
 pub fn lab_run(p: &LabParams) -> Result<LabReport, String> {
     let ecc = parse_ecc(&p.ecc)?;
-    let mut enc = Encoder::new().ecc(ecc);
-    if let Some(v) = p.version {
-        enc = enc.version(Version::new(v).map_err(|e| e.to_string())?);
-    }
-
     let t = Instant::now();
-    let (matrix, input): (Matrix, Vec<u8>) = match &p.input {
-        LabInput::Bytes { bytes_b64 } => {
-            let bytes = B64.decode(bytes_b64).map_err(|e| e.to_string())?;
-            (enc.encode_bytes(&bytes).map_err(|e| e.to_string())?, bytes)
-        }
-        LabInput::Rgb { rgb } => {
-            let data = B64.decode(&rgb.data_b64).map_err(|e| e.to_string())?;
-            let view = ImageView::rgb8(rgb.w, rgb.h, &data).map_err(|e| e.to_string())?;
-            (enc.encode_image(&view).map_err(|e| e.to_string())?, data)
-        }
-    };
+    let (matrix, input) = encode_input(&p.input, p.version, ecc)?;
     let encode = ms_since(t);
 
     let d = p.distortion.to_distortion(matrix.size())?;
@@ -557,6 +603,26 @@ mod tests {
         assert_eq!(p.distortion.tilt_deg, 20.0);
         assert_eq!(p.distortion.px_per_module, 6.0);
         assert!(lab_run(&p).unwrap().bit_exact);
+    }
+
+    #[test]
+    fn encode_renders_a_decodable_code() {
+        let input = LabInput::Bytes {
+            bytes_b64: B64.encode(b"Clinic 3"),
+        };
+        let r = encode(&input, None, "H").unwrap();
+        let expected = Encoder::new()
+            .ecc(EccLevel::High)
+            .encode_bytes(b"Clinic 3")
+            .unwrap();
+        assert_eq!(
+            (r.version, r.ecc.as_str()),
+            (expected.version().number(), "H")
+        );
+        let gray = B64.decode(&r.image.gray_b64).unwrap();
+        assert_eq!(r.image.width as usize, (r.modules + 8) * 4);
+        let found = decode_gray(r.image.width, r.image.height, &gray);
+        assert_eq!(found[0].payload_sha256, sha256_hex(b"Clinic 3"));
     }
 
     #[test]
