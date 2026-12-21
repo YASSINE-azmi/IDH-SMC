@@ -2,6 +2,17 @@
 //! BCH(15,5) code (see `docs/FORMAT.md` §7).
 
 /// Error-correction level: the share of the codeword spent on parity.
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::{EccLevel, Encoder, Version};
+///
+/// let v = Version::new(10)?;
+/// assert_eq!(EccLevel::High.parity_percent(), 60);
+/// assert!(Encoder::capacity(EccLevel::High, v) < Encoder::capacity(EccLevel::Low, v));
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EccLevel {
     /// 10 % parity.

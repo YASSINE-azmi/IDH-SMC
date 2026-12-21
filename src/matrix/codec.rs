@@ -15,6 +15,8 @@ const HEADER_LEN: usize = 11;
 const FORMAT_VERSION: u8 = 1;
 
 /// What a code's payload is.
+///
+/// Returned in [`Decoded::kind`]; see [`decode_matrix`] for an example.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PayloadKind {
     /// Arbitrary bytes.
@@ -33,6 +35,8 @@ impl PayloadKind {
 }
 
 /// The result of decoding a matrix.
+///
+/// See [`decode_matrix`] and [`crate::decode_photo`] for examples.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Decoded {
     /// What the payload is.
@@ -78,6 +82,20 @@ impl Budget {
 /// let decoded = decode_matrix(&code)?;
 /// assert_eq!(decoded.payload, b"hello");
 /// assert_eq!(decoded.kind, PayloadKind::Bytes);
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::{EccLevel, Encoder, Version};
+///
+/// let fixed = Encoder::new().ecc(EccLevel::Quartile).version(Version::new(5)?);
+/// assert_eq!(fixed.encode_bytes(b"x")?.version().number(), 5);
+///
+/// // Too large for the allowed versions: an error, never a truncated code.
+/// let small = Encoder::new().max_version(Version::new(2)?);
+/// assert!(small.encode_bytes(&[0; 100]).is_err());
 /// # Ok::<(), idh_smc::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -58,6 +58,8 @@ impl Default for Distortion {
 }
 
 /// A simulated grayscale photo.
+///
+/// Returned by [`photograph`], which has an example.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SimPhoto {
     /// Width in pixels.
@@ -278,6 +280,8 @@ pub fn photograph(m: &Matrix, d: &Distortion, seed: u64) -> SimPhoto {
 }
 
 /// The outcome of one simulated decoding trial.
+///
+/// Returned by [`trial`], which has an example.
 #[cfg(feature = "vision")]
 #[derive(Debug, Clone, PartialEq)]
 pub struct TrialOutcome {
@@ -289,6 +293,18 @@ pub struct TrialOutcome {
 
 /// Photographs `m` with `d` and decodes the photo, comparing against the
 /// expected payload (features `simulate` and `vision`).
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::Encoder;
+/// use idh_smc::simulate::{Distortion, trial};
+///
+/// let m = Encoder::new().encode_bytes(b"hello")?;
+/// let tilted = Distortion { tilt_deg: 30.0, ..Distortion::default() };
+/// assert!(trial(&m, b"hello", &tilted, 1).exact);
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
 ///
 /// # Panics
 ///

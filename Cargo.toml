@@ -46,5 +46,9 @@ harness = false
 name = "real_photo_kit"
 required-features = ["vision"]
 
+[[example]]
+name = "decode_photo"
+required-features = ["vision"]
+
 [workspace]
 members = ["idh-wasm"]

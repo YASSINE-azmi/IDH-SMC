@@ -6,6 +6,16 @@ use core::fmt;
 ///
 /// When a payload can't be recovered and verified (Reed–Solomon decoding plus a
 /// CRC-32 check), decoders return an `Error` rather than unverified data.
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::{Encoder, EccLevel, Error, Version};
+///
+/// let too_big = Encoder::new().ecc(EccLevel::High).version(Version::new(1)?).encode_bytes(&[0; 50]);
+/// assert!(matches!(too_big, Err(Error::PayloadTooLarge { .. })));
+/// # Ok::<(), Error>(())
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {

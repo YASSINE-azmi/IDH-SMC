@@ -10,6 +10,8 @@ use crate::matrix::layout::{Reserved, alignment_centers, reserved_map};
 use crate::{Decoded, Matrix, Point, Result, Version};
 
 /// A code found and decoded in a photo.
+///
+/// See [`decode_photo`] and the [crate example](crate#example).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Detection {
     /// The decoded, verified content.

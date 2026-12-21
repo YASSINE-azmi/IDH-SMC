@@ -11,6 +11,19 @@ use crate::{Error, Result};
 pub use decode::{Detection, decode_photo};
 
 /// A borrowed, validated grayscale image (one byte per pixel, row-major).
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::{LumaView, rgb_to_luma};
+///
+/// let rgb = [255u8, 255, 255, 0, 0, 0];
+/// let gray = rgb_to_luma(&rgb);
+/// let photo = LumaView::new(2, 1, &gray)?;
+/// assert_eq!((photo.width(), photo.height()), (2, 1));
+/// assert!(LumaView::new(3, 1, &gray).is_err());
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
 #[derive(Debug, Clone, Copy)]
 pub struct LumaView<'a> {
     pub(crate) width: u32,

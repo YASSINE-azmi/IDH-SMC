@@ -4,6 +4,17 @@ use crate::Matrix;
 use crate::image::{Channels, OwnedImage};
 
 /// How to draw a matrix.
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::{Encoder, RenderOptions};
+///
+/// let m = Encoder::new().encode_bytes(b"hi")?;
+/// let small = m.render(&RenderOptions { module_px: 2, ..RenderOptions::default() });
+/// assert_eq!(small.width as usize, (m.size() + 8) * 2);
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RenderOptions {
     /// Pixels per module side.

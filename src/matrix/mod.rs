@@ -18,6 +18,17 @@ pub use format_info::EccLevel;
 use crate::{Error, Result, VERSION_MAX};
 
 /// A matrix version: 1 (21 × 21 modules) to 80 (337 × 337 modules).
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::Version;
+///
+/// let v = Version::new(10)?;
+/// assert_eq!((v.number(), v.size()), (10, 57));
+/// assert!(Version::new(81).is_err());
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Version(pub(crate) u8);
 
@@ -68,6 +79,20 @@ impl Version {
 }
 
 /// A square grid of modules; `true` is dark.
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::{Encoder, Matrix, decode_matrix};
+///
+/// let m = Encoder::new().encode_bytes(b"hi")?;
+/// assert_eq!((m.size(), m.version().number()), (21, 1));
+/// // A module grid read some other way decodes the same.
+/// let copy = Matrix::from_modules(m.size(), m.modules().to_vec())?;
+/// assert_eq!(copy.get(0, 0), m.get(0, 0));
+/// assert_eq!(decode_matrix(&copy)?.payload, b"hi");
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Matrix {
     pub(crate) version: Version,

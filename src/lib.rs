@@ -136,10 +136,17 @@ pub mod __private {
     }
 }
 
+// Compiles and runs the README's examples as doctests, so they stay correct.
+#[cfg(all(doctest, feature = "vision"))]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
 /// The highest matrix version.
 ///
 /// Version `v` is `21 + 4 * (v - 1)` modules on a side, so version 80 is
 /// 337 × 337 modules.
+///
+/// See [`Version`] for an example.
 pub const VERSION_MAX: u8 = 80;
 
 /// A point in image coordinates, in pixels.

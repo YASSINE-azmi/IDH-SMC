@@ -30,6 +30,8 @@ use coeff::Contexts;
 use header::Header;
 
 /// Largest supported width or height, in pixels.
+///
+/// See [`ImageView::rgb8`], which rejects larger images.
 pub const MAX_SIDE: u32 = 4096;
 
 /// A coded coefficient costs at least about 0.011 bit (the cheapest zero flag),
@@ -41,6 +43,8 @@ const MAX_COEFFICIENTS_PER_BYTE: usize = 1024;
 const RCT_DEFAULT: bool = true;
 
 /// Pixel layout of an image.
+///
+/// See [`ImageView`] for an example.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Channels {
     /// One 8-bit gray channel per pixel.
@@ -61,6 +65,21 @@ impl Channels {
 }
 
 /// A borrowed, validated view of an image's pixels (row-major, no padding).
+///
+/// # Example
+///
+/// ```
+/// use idh_smc::image::{Channels, ImageView, compress, decompress};
+///
+/// let pixels = vec![200u8; 8 * 4 * 3];
+/// let view = ImageView::rgb8(8, 4, &pixels)?;
+/// assert_eq!((view.width(), view.height(), view.channels()), (8, 4, Channels::Rgb8));
+/// assert_eq!(view.data().len(), 8 * 4 * Channels::Rgb8.count());
+///
+/// let back = decompress(&compress(&view)?)?;
+/// assert_eq!(back.view().data(), &pixels[..]);
+/// # Ok::<(), idh_smc::Error>(())
+/// ```
 #[derive(Debug, Clone, Copy)]
 pub struct ImageView<'a> {
     width: u32,
