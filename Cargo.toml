@@ -45,3 +45,6 @@ harness = false
 [[example]]
 name = "real_photo_kit"
 required-features = ["vision"]
+
+[workspace]
+members = ["idh-wasm"]
