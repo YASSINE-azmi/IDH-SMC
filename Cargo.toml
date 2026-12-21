@@ -30,7 +30,7 @@ opt-level = 2
 image = { version = "0.25.9", default-features = false, features = ["png", "jpeg"] }
 png = "0.18.1"
 sha2 = "0.10"
-proptest = "1.11.0"
+proptest = { version = "1.11.0", default-features = false, features = ["std", "bit-set"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 criterion = { version = "0.7.0", default-features = false }

@@ -55,7 +55,20 @@ cargo build --target wasm32-unknown-unknown --all-features
 
 ## Benchmarks and the browser demo
 
-Instructions are added here as these parts land.
+Native error-correction latency: `cargo bench --bench rs`.
+
+The browser demo lives in `idh-wasm/` (not published). Build it, generate the JavaScript bindings with a `wasm-bindgen-cli` of the same version as the `wasm-bindgen` crate in `Cargo.lock`, and serve it locally:
+
+```sh
+cargo build -p idh-wasm --target wasm32-unknown-unknown --release
+cargo install wasm-bindgen-cli --version <same as Cargo.lock> --locked
+wasm-bindgen --target web --out-dir idh-wasm/web/pkg target/wasm32-unknown-unknown/release/idh_wasm.wasm
+cargo run -p idh-wasm --example serve -- idh-wasm/web
+```
+
+Then open <http://127.0.0.1:8088>. The Benchmark tab measures encode and decode times in the browser; `cargo run -p idh-wasm --release --example bench_native` runs the same benchmark natively. The demo's Rust logic is tested natively with `cargo test -p idh-wasm --lib --examples`.
+
+The golden vectors also run on `wasm32-wasip1` under wasmtime in CI, to check that encoding is bit-identical on WebAssembly.
 
 ## License
 

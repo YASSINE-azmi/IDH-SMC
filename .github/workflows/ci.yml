@@ -62,6 +62,42 @@ jobs:
           targets: wasm32-unknown-unknown
       - run: cargo build --target wasm32-unknown-unknown --all-features
 
+  idh-wasm:
+    name: Browser demo (idh-wasm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Native tests
+        run: cargo test -p idh-wasm --lib --examples
+      - name: wasm32 build
+        run: cargo build -p idh-wasm --target wasm32-unknown-unknown --release
+      - name: Generate JavaScript bindings
+        run: |
+          version=$(cargo pkgid -p wasm-bindgen | sed 's/.*@//')
+          cargo install wasm-bindgen-cli --version "$version" --locked
+          wasm-bindgen --target web --out-dir idh-wasm/web/pkg target/wasm32-unknown-unknown/release/idh_wasm.wasm
+          test -s idh-wasm/web/pkg/idh_wasm.js
+
+  wasip1-golden:
+    name: Golden vectors on wasm32-wasip1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+      - uses: bytecodealliance/actions/wasmtime/setup@v1
+      - name: Golden vectors
+        # The test reads tests/golden/ by its host path, so the runner exposes the checkout there.
+        run: cargo test --target wasm32-wasip1 --test golden
+        env:
+          CARGO_TARGET_WASM32_WASIP1_RUNNER: wasmtime --dir=${{ github.workspace }}::${{ github.workspace }}
+
   arm:
     name: ARM determinism
     # Free ARM runners are only available to public repositories.

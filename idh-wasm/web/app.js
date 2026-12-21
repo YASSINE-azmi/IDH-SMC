@@ -69,5 +69,46 @@ $('enc-download').addEventListener('click', () => {
   }, 'image/png');
 });
 
+// Benchmark tab.
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+let markdown = '';
+$('bench-run').addEventListener('click', async () => {
+  const status = $('bench-status');
+  const body = $('bench-table').tBodies[0];
+  $('bench-run').disabled = true;
+  body.replaceChildren();
+  $('bench-table').hidden = false;
+  const rows = [];
+  try {
+    for (const version of [10, 40, 80]) {
+      for (const damage of [false, true]) {
+        status.textContent = `Version ${version}${damage ? ', damaged' : ''}…`;
+        const runs = [];
+        for (let i = 0; i < 5; i++) runs.push(await backend.bench(version, 'M', damage));
+        const row = [version, damage ? 'damaged' : 'clean', median(runs.map((r) => r.encode_ms)).toFixed(1), median(runs.map((r) => r.decode_ms)).toFixed(1)];
+        rows.push(row);
+        const tr = document.createElement('tr');
+        for (const v of row) tr.append(Object.assign(document.createElement('td'), { textContent: v }));
+        body.append(tr);
+      }
+    }
+    markdown = ['| Version | Damage | Encode | Decode |', '|---|---|---|---|', ...rows.map(([v, d, e, x]) => `| ${v} | ${d} | ${e} ms | ${x} ms |`)].join('\n');
+    $('bench-copy').disabled = false;
+    status.textContent = `Done in ${navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0] ?? 'this browser'}.`;
+  } catch (e) {
+    status.textContent = `Error: ${e.message}`;
+  } finally {
+    $('bench-run').disabled = false;
+  }
+});
+$('bench-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(markdown);
+    $('bench-status').textContent = 'Copied.';
+  } catch {
+    $('bench-status').textContent = 'Copy failed: select the table and copy it instead.';
+  }
+});
+
 mountLab($('panel-lab'), backend);
 mountScanner($('panel-scan'), backend);

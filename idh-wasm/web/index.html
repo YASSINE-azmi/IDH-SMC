@@ -17,6 +17,7 @@
       <button type="button" role="tab" id="tab-encode" aria-selected="true">Encode</button>
       <button type="button" role="tab" id="tab-lab" aria-selected="false" tabindex="-1">Lab</button>
       <button type="button" role="tab" id="tab-scan" aria-selected="false" tabindex="-1">Scan</button>
+      <button type="button" role="tab" id="tab-bench" aria-selected="false" tabindex="-1">Benchmark</button>
     </div>
 
     <section role="tabpanel" aria-labelledby="tab-encode" id="panel-encode">
@@ -58,6 +59,21 @@
 
     <section role="tabpanel" aria-labelledby="tab-lab" id="panel-lab" hidden></section>
     <section role="tabpanel" aria-labelledby="tab-scan" id="panel-scan" hidden></section>
+    <section role="tabpanel" aria-labelledby="tab-bench" id="panel-bench" hidden>
+      <div class="card">
+        <h2>Benchmark</h2>
+        <p class="hint">Encodes a full code at level Medium and decodes its module grid (error correction included, no photo), 5 runs each; the table shows medians. "Damaged" flips modules to spend about 80 % of the error budget.</p>
+        <div class="row">
+          <button type="button" id="bench-run">Run benchmark</button>
+          <button type="button" id="bench-copy" disabled>Copy as Markdown</button>
+        </div>
+        <p class="status" role="status" id="bench-status"></p>
+        <table id="bench-table" hidden>
+          <thead><tr><th scope="col">Version</th><th scope="col">Damage</th><th scope="col">Encode (ms)</th><th scope="col">Decode (ms)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 </body>
 </html>

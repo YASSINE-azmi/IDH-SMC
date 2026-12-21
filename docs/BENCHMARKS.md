@@ -178,6 +178,19 @@ Timings on this laptop vary by up to about 2× between runs (power management an
 
 ### wasm32
 
+The browser demo's Benchmark tab encodes a full code at ECC Medium and decodes its module grid (Reed–Solomon included, no photo), 5 runs each, median shown. "Damaged" flips modules to spend about 80 % of the error budget. Measured on the same laptop in Chromium 156 on Windows 11, next to the same benchmark run natively (`cargo run -p idh-wasm --release --example bench_native`):
+
+| Version | Damage | wasm32 encode | wasm32 decode | Native encode | Native decode |
+|---|---|---|---|---|---|
+| 10 | clean | 5.7 ms | 0.9 ms | 2.4 ms | 0.6 ms |
+| 10 | damaged | 1.5 ms | 0.5 ms | 2.5 ms | 0.6 ms |
+| 40 | clean | 37.5 ms | 12.3 ms | 41.0 ms | 12.9 ms |
+| 40 | damaged | 32.2 ms | 19.8 ms | 41.5 ms | 22.3 ms |
+| 80 | clean | 228.0 ms | 81.8 ms | 246.3 ms | 97.9 ms |
+| 80 | damaged | 221.2 ms | 158.5 ms | 220.1 ms | 154.2 ms |
+
+WebAssembly runs this integer-only pipeline at about native speed. The first version-10 row includes start-up work, and the browser's timer resolution limits the smallest timings; differences under about 20 % are within run-to-run noise on this laptop.
+
 ## Photo decoding robustness
 
 ### Synthetic photos
