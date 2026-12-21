@@ -74,7 +74,7 @@ Measured on simulated photos; each row decodes at least 95 % of photos and is en
 | tilt 45°, any rotation | V10 Medium |
 | tilt 30° | V80 Medium |
 | blur σ = 1.5 px at 5 px per module | V10 Medium |
-| salt-and-pepper 10 %, JPEG quality 70, 40 % lighting gradient | V10 Medium |
+| salt-and-pepper 10 % / JPEG quality 70 / 40 % lighting gradient (each alone) | V10 Medium |
 | 5 % / 10 % / 20 % of the code covered | V10 Medium / Quartile / High |
 | version 80 code in a 24-megapixel photo | V80 Medium |
 

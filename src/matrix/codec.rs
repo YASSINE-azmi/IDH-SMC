@@ -85,8 +85,6 @@ impl Budget {
 /// # Ok::<(), idh_smc::Error>(())
 /// ```
 ///
-/// # Example
-///
 /// ```
 /// use idh_smc::{EccLevel, Encoder, Version};
 ///

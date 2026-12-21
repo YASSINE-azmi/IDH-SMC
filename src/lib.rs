@@ -22,9 +22,6 @@
 //! Reed–Solomon decoding and a CRC-32 check: when a payload can't be recovered
 //! and verified, the decoder returns an error.
 //!
-//! The crate is under active development: the layers above land release by
-//! release.
-//!
 //! # Example
 //!
 //! Encode bytes, render the code, and read it back from the picture:
