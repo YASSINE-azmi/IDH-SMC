@@ -2,6 +2,7 @@
 // are shown with textContent only, so a code can never inject markup.
 import { drawRgb, fromBase64 } from './image.js';
 
+const MISSES_BEFORE_HINT = 20; // about 5 seconds of frames
 const NO_CAMERA = 'Camera not available — upload a photo instead.';
 
 function el(tag, props = {}, ...children) {
@@ -80,6 +81,7 @@ export function mountScanner(root, { decodeFrame, decodeFiles }) {
   let stream = null;
   let timer = 0;
   let busy = false;
+  let misses = 0;
 
   function stop() {
     clearInterval(timer);
@@ -102,6 +104,8 @@ export function mountScanner(root, { decodeFrame, decodeFiles }) {
         stop();
         camStatus.textContent = 'Code found.';
         showResults(reports, 'the camera frame');
+      } else if (stream && ++misses === MISSES_BEFORE_HINT) {
+        camStatus.textContent = 'No code found yet. Hold the code still and closer, or upload a photo instead.';
       }
     } catch (e) {
       camStatus.textContent = `Error: ${e.message}`;
@@ -127,6 +131,7 @@ export function mountScanner(root, { decodeFrame, decodeFiles }) {
       return;
     }
     stopBtn.disabled = false;
+    misses = 0;
     camStatus.textContent = 'Point the camera at a code…';
     timer = setInterval(grab, 250); // about 4 frames a second
   });

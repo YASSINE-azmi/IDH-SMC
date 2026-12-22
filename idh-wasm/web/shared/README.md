@@ -8,7 +8,8 @@ backend (`../backend-wasm.js`) or on any server that returns the same JSON.
 
 ```js
 {
-  caps: { maxTrials, maxTrialsHighVersion, defaultVersion },
+  caps: { maxTrials, maxTrialsHighVersion, defaultVersion,
+          maxTotalTrials },              // optional: a cap over the whole sweep
   encode(input, version, ecc)            // → Promise<EncodeReport>
   run(params)                            // → Promise<LabReport>
   sweep(params, param, [from, to], steps, trials, onProgress, signal)
