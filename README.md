@@ -114,6 +114,11 @@ The paper sets out the architecture and its mathematical building blocks. Turnin
 - [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — every measured number
 - [`CHANGELOG.md`](CHANGELOG.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
+## Credits
+
+- **Development:** [Yassine Azmi](https://github.com/YASSINE-azmi), developer of this crate
+- **Research:** [Mouaad Idoufkir](https://www.linkedin.com/in/mouaad-z4/), author of the paper *Deterministic High-Density Spatial Matrix Coding: A Paradigm Shift in Offline Visual Data Storage and Physical-to-Digital Asset Preservation* ([research post on LinkedIn](https://lnkd.in/p/eUtDNQvK)), which this crate is based on
+
 ## License
 
 Licensed under either of
