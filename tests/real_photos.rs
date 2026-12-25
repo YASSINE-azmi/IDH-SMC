@@ -1,6 +1,6 @@
 //! Phone photos of printed codes decode to the exact payload.
 //!
-//! The pages come from `examples/real_photo_kit.rs`, printed on office paper
+//! The codes come from `examples/real_photo_kit.rs`, printed on office paper
 //! and photographed by hand with a Samsung Galaxy A27. The photos in
 //! `tests/data/real` are scaled to 3000 pixels and carry no metadata.
 #![cfg(feature = "vision")]

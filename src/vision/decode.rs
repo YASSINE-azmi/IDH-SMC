@@ -539,7 +539,7 @@ fn align(
     };
     // A mark is trusted only if its best match is at least 70 % of the way from
     // the worst to the perfect score for this code's measured contrast; an
-    // occluded mark falls back to the global prediction.
+    // occluded mark is predicted from the nearest known position.
     let perfect = 16.0 * (255.0 - dark) + 8.0 * light;
     let worst = 16.0 * (255.0 - light) + 8.0 * dark;
     let accept = worst + 0.7 * (perfect - worst);

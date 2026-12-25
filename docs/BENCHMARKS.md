@@ -232,7 +232,7 @@ Large photos are searched on halved copies (long side 800–3200 px) and revisit
 
 ### Real photos
 
-The pages of `examples/real_photo_kit.rs` (0.55 mm per module), printed on office paper and photographed by hand in room light with a Samsung Galaxy A27 (12 megapixels). `cargo test --all-features --test real_photos` decodes each photo, scaled to 3000 pixels on the long side, and compares the payload's SHA-256. "Corrected" and "erased" count 16-bit symbols.
+The codes of `examples/real_photo_kit.rs` (0.55 mm per module), printed on office paper and photographed by hand in room light with a Samsung Galaxy A27 (12 megapixels). `cargo test --all-features --test real_photos` decodes each photo, scaled to 3000 pixels on the long side, and compares the payload's SHA-256. "Corrected" and "erased" count 16-bit symbols, as printed by `examples/decode_photo.rs`.
 
 | Photo | Code | Corrected | Erased |
 |---|---|---|---|
