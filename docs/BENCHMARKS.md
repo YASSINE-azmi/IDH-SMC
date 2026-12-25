@@ -218,7 +218,7 @@ Simulated photos from the `simulate` feature: the rendered code on a cluttered b
 | tilt 75° | V10 Medium | 0/40 |
 | tilt 45° | V80 Medium | 30/40 |
 | flat occlusion 30 % | V10 High | 40/40 |
-| flat occlusion 40 % | V10 High | 4/40 |
+| flat occlusion 40 % | V10 High | 5/40 |
 | tilt 25°, blur σ = 1, noise σ = 8, gradient 20 %, JPEG 80 | V10 Medium | 40/40 |
 
 Decode time for a V80 code spanning 30 % of the photo's long side, median of 5, release build, same machine and toolchain as above:
@@ -231,3 +231,16 @@ Decode time for a V80 code spanning 30 % of the photo's long side, median of 5, 
 Large photos are searched on halved copies (long side 800–3200 px) and revisited at full resolution only around each marker and inside each code.
 
 ### Real photos
+
+The pages of `examples/real_photo_kit.rs` (0.55 mm per module), printed on office paper and photographed by hand in room light with a Samsung Galaxy A27 (12 megapixels). `cargo test --all-features --test real_photos` decodes each photo, scaled to 3000 pixels on the long side, and compares the payload's SHA-256. "Corrected" and "erased" count 16-bit symbols.
+
+| Photo | Code | Corrected | Erased |
+|---|---|---|---|
+| from above | V63 Medium | 219 | 0 (second try, without erasures) |
+| tilted | V63 Medium | 39 | 892 |
+| a finger over one edge | V49 High | 69 | 443 |
+| from above, code filling the picture | V80 Quartile | 20 | 175 |
+| tilted | V80 Quartile | 34 | 981 |
+| uneven light | V80 Quartile | 8 | 289 |
+
+This is one print, one phone and six photos: evidence that the decoder works on paper, not a success rate. The finger covers only a small part of the code, so larger covered areas are tested on simulated photos only. Photos reduced to 1200 × 1600 pixels by a messaging app leave 2.3–3.2 pixels per module; of seven such photos (these six and a V65 card), six decoded, so original photos are the safer choice.

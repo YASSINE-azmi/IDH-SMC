@@ -116,3 +116,9 @@ This log records the concrete choices made while implementing the IDH-SMC archit
 **Decision:** the regression fixtures made from phone photos of the printed test kit are added after the browser demo instead of before it. They remain a requirement for the first crates.io release.
 
 **Rationale:** the photos need printed pages, and printing was not possible when the demo work was ready to start. The demo does not change the decoder, so building it first loses nothing, and every robustness claim in the release still rests on both the synthetic gates and the real photos.
+
+## D20 — Bent paper at the code's edge, and a second try without erasures (2026-12-25)
+
+**Decision:** modules beyond the outermost alignment marks use the homography of the nearest cell instead of the global one. A lattice point without a mark (under a corner marker, or not found) takes the global prediction shifted by the residual of the nearest known position, corner markers included. If decoding with erasures fails, the same bits are decoded once more without erasures.
+
+**Rationale:** photos of the printed kit showed what the simulator, which only warps flat codes, could not. A sheet of paper is never quite flat, and the error of one global homography gathered in the outer modules, up to 26 % wrong in places, where the format word lives too. The markers' measured positions fix the corners. In a slightly blurred photo, 15 % of the modules were marked unreliable although 0.1 % were wrong, so the erasures alone used up the parity. The second try is still verified by Reed–Solomon decoding and the CRC-32. Four of the six photos failed before these changes; all six decode now, and the synthetic results are unchanged or slightly better.

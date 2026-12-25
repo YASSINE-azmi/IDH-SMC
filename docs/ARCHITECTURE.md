@@ -39,7 +39,7 @@ The crate skeleton (`Error`, `Point`) and the math core:
 - `vision` (public `LumaView`, `rgb_to_luma`, `decode_photo`, `Detection`; feature `vision`, on by default):
   - `threshold`: tiled Otsu binarization with interpolated thresholds and a per-pixel reliability flag for low-contrast tiles;
   - `components` and `fiducials`: dark connected components with a quadrilateral fit (diagonal and axis extremes), marker reading through eight corner orderings, corner type, scale and module size;
-  - `decode`: a 2×2 pyramid searched where the long side is 800–3200 px, full-resolution re-detection around each marker, a 3×3 majority pass when specks break markers, triple grouping by geometry, version estimate from marker spacing, RANSAC homography over the marker corners refined by a progressive alignment-mark search, per-cell homographies, region binarization, a 3×3 vote per module, and erasures for weak, disputed or covered modules before Reed–Solomon.
+  - `decode`: a 2×2 pyramid searched where the long side is 800–3200 px, full-resolution re-detection around each marker, a 3×3 majority pass when specks break markers, triple grouping by geometry, version estimate from marker spacing, RANSAC homography over the marker corners refined by a progressive alignment-mark search, per-cell homographies that also cover the outer edge, region binarization, a 3×3 vote per module, and erasures for weak, disputed or covered modules before Reed–Solomon, with a second try without erasures.
 
 Robustness is enforced by `tests/vision_gating.rs` and reported by `tests/vision_report.rs` (see `BENCHMARKS.md`). `examples/real_photo_kit.rs` prints pages for checks against real phone photos.
 

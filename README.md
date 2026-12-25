@@ -78,7 +78,7 @@ Measured on simulated photos; each row decodes at least 95 % of photos and is en
 | 5 % / 10 % / 20 % of the code covered | V10 Medium / Quartile / High |
 | version 80 code in a 24-megapixel photo | V80 Medium |
 
-A photo that can't be decoded yields no result, never wrong data. Decoding a version 80 code takes about 0.6 s in a 12-megapixel photo and 0.9 s in a 48-megapixel photo on a laptop.
+Six [phone photos of printed codes](docs/BENCHMARKS.md#real-photos), up to version 80, are part of the test suite as well. A photo that can't be decoded yields no result, never wrong data. Decoding a version 80 code takes about 0.6 s in a 12-megapixel photo and 0.9 s in a 48-megapixel photo on a laptop.
 
 ## Speed
 

@@ -13,5 +13,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Matrix codes: versions 1–80 with version-scaled fiducials, `Encoder` (bytes or images, automatic or fixed version), `decode_matrix`, `Matrix::render`, golden test vectors and a capacity table.
 - Photo decoding (feature `vision`, on by default): `decode_photo` finds every code in a grayscale photo with multi-scale detection, perspective rectification with progressive alignment, adaptive binarization and erasure-aware error correction; `LumaView`, `rgb_to_luma`, `Detection`.
 - Deterministic photo simulator (feature `simulate`): `Distortion`, `photograph`, `trial`, with robustness gates and a reporting suite.
+- Regression tests on phone photos of printed codes; the decoder follows bent paper up to the edge of the code and retries without erasures when they exceed the parity.
 - Examples: `encode_file`, `decode_photo`, `capacity_table`, `compression_report`, `real_photo_kit`.
 - A browser demo (`idh-wasm`, not published) and wasm32 CI, including the golden vectors on `wasm32-wasip1`.
