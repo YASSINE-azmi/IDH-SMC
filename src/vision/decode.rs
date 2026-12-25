@@ -5,8 +5,8 @@ use super::LumaView;
 use super::fiducials::{Corner, FiducialHit, detect_fiducials};
 use super::threshold::{Rect, binarize, min_contrast};
 use crate::geom::Homography;
-use crate::matrix::decode_matrix_with_erasures;
 use crate::matrix::layout::{Reserved, alignment_centers, reserved_map};
+use crate::matrix::{decode_matrix, decode_matrix_with_erasures};
 use crate::{Decoded, Matrix, Point, Result, Version};
 
 /// A code found and decoded in a photo.
@@ -287,7 +287,9 @@ fn decode_triple(
 }
 
 /// Per-module sampling transform: a global homography plus optional local
-/// homographies for the cells between alignment marks.
+/// homographies for the cells between alignment marks. The outer cells also
+/// serve the modules beyond the outermost marks, so bent paper is followed up
+/// to the edge of the code.
 struct Mapping {
     global: Homography,
     centers: Vec<usize>,
@@ -299,14 +301,13 @@ impl Mapping {
         let n = self.centers.len();
         if n >= 2 {
             let find = |m: f64| {
-                (0..n - 1).find(|&i| {
-                    m >= self.centers[i] as f64 + 0.5 && m < self.centers[i + 1] as f64 + 0.5
-                })
+                (1..n - 1)
+                    .rev()
+                    .find(|&i| m >= self.centers[i] as f64 + 0.5)
+                    .unwrap_or(0)
             };
-            if let (Some(i), Some(j)) = (find(mx), find(my)) {
-                if let Some(h) = self.cells[j * (n - 1) + i] {
-                    return h;
-                }
+            if let Some(h) = self.cells[find(my) * (n - 1) + find(mx)] {
+                return h;
             }
         }
         self.global
@@ -477,7 +478,11 @@ fn decode_version(
         }
     }
     let m = Matrix::from_modules(s, modules).ok()?;
-    let decoded = decode_matrix_with_erasures(&m, &unreliable).ok()?;
+    // Blur can mark far more modules unreliable than are wrong, and erasures
+    // alone can then use up the parity. The bits themselves may still be good.
+    let decoded = decode_matrix_with_erasures(&m, &unreliable)
+        .or_else(|_| decode_matrix(&m))
+        .ok()?;
     let grid = [(0.0, 0.0), (sf, 0.0), (sf, sf), (0.0, sf)].map(|p| {
         let (x, y) = global.apply(p);
         Point {
@@ -550,9 +555,19 @@ fn align(
         };
         near(i, j).total_cmp(&near(k, l))
     });
+    // Known positions, code to photo: the markers' centers, then every mark found.
+    let mid = |q: &[(f64, f64)]| {
+        let (x, y) = q.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0, a.1 + p.1));
+        (x / q.len() as f64, y / q.len() as f64)
+    };
+    let mut known: Vec<_> = src
+        .chunks(4)
+        .zip(dst.chunks(4))
+        .map(|(a, b)| (mid(a), mid(b)))
+        .collect();
     let (mut src, mut dst) = (src.to_vec(), dst.to_vec());
     let mut cur = global;
-    // Found image position of each lattice point; the rest take the final fit.
+    // Found image position of each lattice point; the rest are predicted.
     let mut found: Vec<Option<(f64, f64)>> = vec![None; n * n];
     for (i, j) in order {
         let (cx, cy) = (centers[i], centers[j]);
@@ -613,6 +628,7 @@ fn align(
             if best.0 >= accept {
                 let at = predict((px + best.1, py + best.2));
                 found[j * n + i] = Some(at);
+                known.push(((px, py), at));
                 src.push((px, py));
                 dst.push(at);
                 cur = Homography::fit(&src, &dst).unwrap_or(cur);
@@ -623,7 +639,17 @@ fn align(
     let found: Vec<(f64, f64)> = (0..n * n)
         .map(|k| {
             found[k].unwrap_or_else(|| {
-                cur.apply((centers[k % n] as f64 + 0.5, centers[k / n] as f64 + 0.5))
+                // No mark here (a marker covers the spot, or it was not found):
+                // the prediction, shifted by the nearest known position's residual.
+                let q = (centers[k % n] as f64 + 0.5, centers[k / n] as f64 + 0.5);
+                let p = cur.apply(q);
+                known
+                    .iter()
+                    .min_by(|a, b| dist(a.0, q).total_cmp(&dist(b.0, q)))
+                    .map_or(p, |&(code, at)| {
+                        let c = cur.apply(code);
+                        (p.0 + at.0 - c.0, p.1 + at.1 - c.1)
+                    })
             })
         })
         .collect();

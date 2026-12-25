@@ -9,7 +9,7 @@ repository = "https://github.com/YASSINE-azmi/IDH-SMC"
 readme = "README.md"
 keywords = ["matrix-code", "barcode", "reed-solomon", "wavelet", "offline"]
 categories = ["encoding", "compression", "computer-vision", "multimedia::images"]
-exclude = ["tests/data/*", "tests/image_corpus.rs", "idh-wasm/*", ".github/*"]
+exclude = ["tests/data/*", "tests/image_corpus.rs", "tests/real_photos.rs", "idh-wasm/*", ".github/*"]
 
 [features]
 default = ["vision"]
